@@ -148,7 +148,7 @@ export default function SignUpPage() {
               {loading ? 'Creating account...' : 'Create Account'}
             </Button>
             <div className="text-sm text-center text-muted-foreground">
-              Already have an account?{' '}
+              {'Already have an account? '}
               <Link href="/auth/login" className="text-primary hover:underline">
                 Sign in
               </Link>

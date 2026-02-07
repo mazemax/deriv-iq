@@ -42,30 +42,18 @@ const MOCK_INSIGHTS: BehavioralInsight[] = [
 export function BehavioralInsights() {
   const getStatusColor = (status: BehavioralInsight['status']) => {
     switch (status) {
-      case 'excellent':
-        return 'bg-accent text-accent-foreground'
-      case 'good':
-        return 'bg-secondary text-secondary-foreground'
-      case 'needs-improvement':
-        return 'bg-warning/20 text-warning-foreground'
+      case 'excellent': return 'bg-accent/20 text-accent'
+      case 'good': return 'bg-secondary text-secondary-foreground'
+      case 'needs-improvement': return 'bg-yellow-500/20 text-yellow-600'
     }
   }
 
   const getStatusIcon = (status: BehavioralInsight['status']) => {
     switch (status) {
-      case 'excellent':
-        return <TrendingUp className="h-3 w-3" />
-      case 'good':
-        return <Target className="h-3 w-3" />
-      case 'needs-improvement':
-        return <AlertTriangle className="h-3 w-3" />
+      case 'excellent': return <TrendingUp className="h-3 w-3" />
+      case 'good': return <Target className="h-3 w-3" />
+      case 'needs-improvement': return <AlertTriangle className="h-3 w-3" />
     }
-  }
-
-  const getProgressColor = (score: number) => {
-    if (score >= 80) return 'bg-accent'
-    if (score >= 65) return 'bg-secondary'
-    return 'bg-warning'
   }
 
   return (
@@ -91,13 +79,7 @@ export function BehavioralInsights() {
                 <span className="text-xs">{insight.score}%</span>
               </Badge>
             </div>
-            <div className="relative">
-              <Progress value={insight.score} className="h-2" />
-              <div 
-                className={`absolute top-0 left-0 h-2 rounded-full transition-all ${getProgressColor(insight.score)}`}
-                style={{ width: `${insight.score}%` }}
-              />
-            </div>
+            <Progress value={insight.score} className="h-2" />
             <p className="text-xs text-muted-foreground">{insight.recommendation}</p>
           </div>
         ))}

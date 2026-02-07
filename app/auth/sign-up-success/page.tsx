@@ -15,7 +15,7 @@ export default function SignUpSuccessPage() {
           </div>
           <CardTitle className="text-2xl font-bold">Check your email</CardTitle>
           <CardDescription>
-            We've sent you a confirmation link
+            {"We've sent you a confirmation link"}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

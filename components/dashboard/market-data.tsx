@@ -14,7 +14,6 @@ export function MarketDataPanel() {
   const [selectedSymbol, setSelectedSymbol] = useState('SPY')
 
   useEffect(() => {
-    // Simulate real-time market data
     const generateMockData = (): MarketData[] => {
       return MOCK_SYMBOLS.map((symbol) => {
         const basePrice = symbol === 'SPY' ? 450 : symbol === 'QQQ' ? 380 : Math.random() * 300 + 100
@@ -42,8 +41,6 @@ export function MarketDataPanel() {
 
     return () => clearInterval(interval)
   }, [])
-
-  const selectedData = marketData.find((d) => d.symbol === selectedSymbol)
 
   return (
     <Card className="h-full flex flex-col">
@@ -105,7 +102,6 @@ export function MarketDataPanel() {
                   </div>
                 </div>
 
-                {/* Placeholder for chart */}
                 <div className="h-48 bg-muted rounded-lg flex items-center justify-center">
                   <div className="text-center text-muted-foreground">
                     <BarChart3 className="h-12 w-12 mx-auto mb-2 opacity-50" />

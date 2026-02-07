@@ -27,7 +27,7 @@ export function TradeEntry() {
   const calculateMaxRisk = () => {
     const premium = parseFloat(formData.premium) || 0
     const quantity = parseInt(formData.quantity) || 0
-    return premium * quantity * 100 // Options are typically 100 shares per contract
+    return premium * quantity * 100
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -35,7 +35,6 @@ export function TradeEntry() {
     setLoading(true)
     setSuccess(false)
 
-    // Simulate AI risk assessment
     setTimeout(() => {
       const randomRisk = Math.random()
       if (randomRisk < 0.3) setRiskAssessment('low')
@@ -52,7 +51,6 @@ export function TradeEntry() {
 
       if (response.ok) {
         setSuccess(true)
-        // Reset form
         setTimeout(() => {
           setFormData({
             symbol: '',
@@ -76,23 +74,17 @@ export function TradeEntry() {
 
   const getRiskColor = (risk: 'low' | 'medium' | 'high') => {
     switch (risk) {
-      case 'low':
-        return 'text-accent'
-      case 'medium':
-        return 'text-warning'
-      case 'high':
-        return 'text-destructive'
+      case 'low': return 'text-accent'
+      case 'medium': return 'text-yellow-500'
+      case 'high': return 'text-destructive'
     }
   }
 
   const getRiskIcon = (risk: 'low' | 'medium' | 'high') => {
     switch (risk) {
-      case 'low':
-        return <CheckCircle className="h-4 w-4" />
-      case 'medium':
-        return <Target className="h-4 w-4" />
-      case 'high':
-        return <AlertTriangle className="h-4 w-4" />
+      case 'low': return <CheckCircle className="h-4 w-4" />
+      case 'medium': return <Target className="h-4 w-4" />
+      case 'high': return <AlertTriangle className="h-4 w-4" />
     }
   }
 
@@ -121,7 +113,7 @@ export function TradeEntry() {
           )}
 
           {riskAssessment && (
-            <Alert className={`border-${getRiskColor(riskAssessment).replace('text-', '')}`}>
+            <Alert>
               <div className={getRiskColor(riskAssessment)}>
                 {getRiskIcon(riskAssessment)}
               </div>

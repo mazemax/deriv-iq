@@ -12,7 +12,6 @@ export async function POST(request: Request) {
 
     const tradeData = await request.json()
 
-    // Get user's trading account
     const { data: accounts } = await supabase
       .from('trading_accounts')
       .select('id')
@@ -25,13 +24,10 @@ export async function POST(request: Request) {
 
     const accountId = accounts[0].id
 
-    // Calculate trade details
     const premium = parseFloat(tradeData.premium)
     const quantity = parseInt(tradeData.quantity)
     const strikePrice = parseFloat(tradeData.strikePrice)
-    const costBasis = premium * quantity * 100 // Options are 100 shares per contract
 
-    // Insert trade
     const { data: trade, error: tradeError } = await supabase
       .from('trades')
       .insert({
@@ -54,7 +50,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Failed to create trade' }, { status: 500 })
     }
 
-    // Log trade in trade history
     await supabase.from('trade_history').insert({
       account_id: accountId,
       trade_id: trade.id,
@@ -74,7 +69,7 @@ export async function POST(request: Request) {
   }
 }
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -83,7 +78,6 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Get user's trading account
     const { data: accounts } = await supabase
       .from('trading_accounts')
       .select('id')
@@ -96,7 +90,6 @@ export async function GET(request: Request) {
 
     const accountId = accounts[0].id
 
-    // Fetch trades
     const { data: trades, error } = await supabase
       .from('trades')
       .select('*')

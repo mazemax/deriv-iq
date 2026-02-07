@@ -157,7 +157,7 @@ export function AICopilot() {
             placeholder="Ask about market analysis, trade ideas, risk management..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyPress={handleKeyPress}
+            onKeyDown={handleKeyPress}
             disabled={loading}
             className="flex-1"
           />

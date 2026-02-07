@@ -80,7 +80,7 @@ export function PositionsList() {
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span>{position.quantity}x</span>
-                    <span>•</span>
+                    <span>{'|'}</span>
                     <span>Exp: {new Date(position.expirationDate).toLocaleDateString()}</span>
                   </div>
                 </div>
@@ -96,9 +96,9 @@ export function PositionsList() {
                   </div>
                   <div className={`h-8 w-8 rounded-full flex items-center justify-center ${isProfit ? 'bg-accent/10' : 'bg-destructive/10'}`}>
                     {isProfit ? (
-                      <TrendingUp className={`h-4 w-4 text-accent`} />
+                      <TrendingUp className="h-4 w-4 text-accent" />
                     ) : (
-                      <TrendingDown className={`h-4 w-4 text-destructive`} />
+                      <TrendingDown className="h-4 w-4 text-destructive" />
                     )}
                   </div>
                   <Button variant="ghost" size="icon" className="h-8 w-8">

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -62,27 +62,21 @@ const MOCK_NEWS: NewsItem[] = [
 ]
 
 export function NewsFeed() {
-  const [news, setNews] = useState<NewsItem[]>(MOCK_NEWS)
+  const [news] = useState<NewsItem[]>(MOCK_NEWS)
 
   const getSentimentIcon = (sentiment: NewsItem['sentiment']) => {
     switch (sentiment) {
-      case 'positive':
-        return <TrendingUp className="h-3 w-3" />
-      case 'negative':
-        return <TrendingDown className="h-3 w-3" />
-      case 'neutral':
-        return <Minus className="h-3 w-3" />
+      case 'positive': return <TrendingUp className="h-3 w-3" />
+      case 'negative': return <TrendingDown className="h-3 w-3" />
+      case 'neutral': return <Minus className="h-3 w-3" />
     }
   }
 
   const getSentimentColor = (sentiment: NewsItem['sentiment']) => {
     switch (sentiment) {
-      case 'positive':
-        return 'text-accent border-accent'
-      case 'negative':
-        return 'text-destructive border-destructive'
-      case 'neutral':
-        return 'text-muted-foreground border-muted-foreground'
+      case 'positive': return 'text-accent border-accent'
+      case 'negative': return 'text-destructive border-destructive'
+      case 'neutral': return 'text-muted-foreground border-muted-foreground'
     }
   }
 
@@ -131,7 +125,7 @@ export function NewsFeed() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-xs font-medium text-muted-foreground">{item.source}</span>
-                      <span className="text-xs text-muted-foreground">•</span>
+                      <span className="text-xs text-muted-foreground">{'|'}</span>
                       <span className="text-xs text-muted-foreground">{getTimeAgo(item.publishedAt)}</span>
                     </div>
                     <Button variant="ghost" size="icon" className="h-6 w-6">

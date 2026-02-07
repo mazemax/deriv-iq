@@ -18,11 +18,8 @@ export async function POST(request: Request) {
 
     const lastMessage = messages[messages.length - 1]
     
-    // Here you would integrate with GPT-4 API
-    // For now, we'll return a mock response
     const mockResponse = generateMockAIResponse(lastMessage.content)
 
-    // Save chat to database
     try {
       await supabase.from('ai_chat_sessions').insert({
         user_id: user.id,
@@ -53,8 +50,8 @@ function generateMockAIResponse(userMessage: string): string {
   }
 
   if (messageLower.includes('market') || messageLower.includes('sentiment')) {
-    return `Current market analysis:\n\n📊 Market Sentiment: Neutral to Bullish\n📈 Trend: Upward momentum with consolidation\n💰 Key Levels:\n  - SPY Support: $445\n  - SPY Resistance: $465\n\n🔍 Sector Performance:\n  - Technology: Leading\n  - Financials: Stable\n  - Energy: Underperforming\n\nAI Confidence: 78%\n\nWhat specific aspect would you like to explore?`
+    return `Current market analysis:\n\nMarket Sentiment: Neutral to Bullish\nTrend: Upward momentum with consolidation\nKey Levels:\n  - SPY Support: $445\n  - SPY Resistance: $465\n\nSector Performance:\n  - Technology: Leading\n  - Financials: Stable\n  - Energy: Underperforming\n\nAI Confidence: 78%\n\nWhat specific aspect would you like to explore?`
   }
 
-  return `I'm here to help with your trading decisions. I can assist with:\n\n🎯 Trade Analysis: Evaluate specific opportunities\n📊 Market Insights: Current trends and sentiment\n⚠️ Risk Assessment: Position sizing and management\n📰 News Impact: How events affect your portfolio\n📈 Technical Analysis: Chart patterns and indicators\n\nWhat would you like to know more about?`
+  return `I'm here to help with your trading decisions. I can assist with:\n\n- Trade Analysis: Evaluate specific opportunities\n- Market Insights: Current trends and sentiment\n- Risk Assessment: Position sizing and management\n- News Impact: How events affect your portfolio\n- Technical Analysis: Chart patterns and indicators\n\nWhat would you like to know more about?`
 }

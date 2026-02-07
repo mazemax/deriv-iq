@@ -86,7 +86,7 @@ export default function Home() {
           <Card>
             <CardContent className="p-6 space-y-4">
               <div className="h-12 w-12 rounded-lg bg-secondary/10 flex items-center justify-center">
-                <BarChart3 className="h-6 w-6 text-secondary" />
+                <BarChart3 className="h-6 w-6 text-secondary-foreground" />
               </div>
               <h3 className="text-xl font-bold">Real-Time Analytics</h3>
               <p className="text-muted-foreground">
@@ -98,7 +98,7 @@ export default function Home() {
           <Card>
             <CardContent className="p-6 space-y-4">
               <div className="h-12 w-12 rounded-lg bg-accent/10 flex items-center justify-center">
-                <Bell className="h-6 w-6 text-accent" />
+                <Bell className="h-6 w-6 text-accent-foreground" />
               </div>
               <h3 className="text-xl font-bold">Smart Alerts</h3>
               <p className="text-muted-foreground">
@@ -125,7 +125,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="border-t mt-32 py-8">
         <div className="container px-4 text-center text-sm text-muted-foreground">
-          <p>&copy; 2026 DerivIQ. All rights reserved.</p>
+          <p>2026 DerivIQ. All rights reserved.</p>
         </div>
       </footer>
     </div>
