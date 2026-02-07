@@ -1,4 +1,4 @@
--- DerivIQ Database Schema
+﻿-- DerivIQ Database Schema
 -- Core tables for user profiles, trading data, and AI interactions
 
 -- ============================================

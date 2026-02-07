@@ -1,6 +1,8 @@
+'use client'
+
+import { useEffect, useState } from 'react'
 import { redirect } from 'next/navigation'
-import { motion } from 'framer-motion'
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/client'
 import { DashboardHeader } from '@/components/dashboard/dashboard-header'
 import { WelcomeBanner } from '@/components/dashboard/welcome-banner'
 import { PortfolioSummary } from '@/components/dashboard/portfolio-summary'
@@ -11,43 +13,80 @@ import { NewsFeed } from '@/components/dashboard/news-feed'
 import { BehavioralInsights } from '@/components/dashboard/behavioral-insights'
 import { PositionsList } from '@/components/dashboard/positions-list'
 import { PortfolioMetrics } from '@/types/trading'
+import type { User } from '@supabase/supabase-js'
 
-export default async function DashboardPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) {
-    redirect('/auth/login')
-  }
-
-  // Fetch user profile
-  const { data: profile } = await supabase
-    .from('user_profiles')
-    .select('*')
-    .eq('id', user.id)
-    .single()
-
-  // Fetch portfolio metrics
-  const { data: accounts } = await supabase
-    .from('trading_accounts')
-    .select('*')
-    .eq('user_id', user.id)
-
-  const defaultAccount = accounts?.[0]
-
-  const mockMetrics: PortfolioMetrics = {
-    totalValue: defaultAccount?.balance || 100000,
-    cashBalance: defaultAccount?.balance || 100000,
+export default function DashboardPage() {
+  const supabase = createClient()
+  const [user, setUser] = useState<User | null>(null)
+  const [userName, setUserName] = useState('Trader')
+  const [metrics, setMetrics] = useState<PortfolioMetrics>({
+    totalValue: 100000,
+    cashBalance: 100000,
     todayChange: 1234.56,
     todayChangePercent: 1.23,
     totalReturn: 5678.90,
     totalReturnPercent: 5.68,
     openPositions: 12,
-  }
+  })
 
-  const userName = profile
-    ? `${profile.first_name} ${profile.last_name}`
-    : user.email?.split('@')[0] || 'Trader'
+  useEffect(() => {
+    async function loadUser() {
+      const { data: { user: currentUser } } = await supabase.auth.getUser()
+      
+      if (!currentUser) {
+        window.location.href = '/auth/login'
+        return
+      }
+
+      setUser(currentUser)
+
+      // Fetch user profile
+      const { data: profile } = await supabase
+        .from('user_profiles')
+        .select('*')
+        .eq('id', currentUser.id)
+        .single()
+
+      // Fetch portfolio metrics
+      const { data: accounts } = await supabase
+        .from('trading_accounts')
+        .select('*')
+        .eq('user_id', currentUser.id)
+
+      const defaultAccount = accounts?.[0]
+
+      if (defaultAccount) {
+        setMetrics({
+          totalValue: defaultAccount.balance || 100000,
+          cashBalance: defaultAccount.balance || 100000,
+          todayChange: 1234.56,
+          todayChangePercent: 1.23,
+          totalReturn: 5678.90,
+          totalReturnPercent: 5.68,
+          openPositions: 12,
+        })
+      }
+
+      const name = profile
+        ? `${profile.first_name} ${profile.last_name}`
+        : currentUser.email?.split('@')[0] || 'Trader'
+      
+      setUserName(name)
+    }
+
+    loadUser()
+  }, [])
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -58,7 +97,7 @@ export default async function DashboardPage() {
         <WelcomeBanner userName={userName} />
 
         {/* Portfolio Summary */}
-        <PortfolioSummary metrics={mockMetrics} />
+        <PortfolioSummary metrics={metrics} />
 
         {/* Main 3-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

@@ -1,57 +1,144 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { runWorkflow } from '@/lib/agents/stock-workflow'
 import { createClient } from '@/lib/supabase/server'
-import { NextResponse } from 'next/server'
 
-export async function POST(request: Request) {
-  try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+export const runtime = 'nodejs'
+export const maxDuration = 60 // Allow up to 60 seconds for complex queries
 
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const { messages } = await request.json()
-    
-    if (!messages || messages.length === 0) {
-      return NextResponse.json({ error: 'No messages provided' }, { status: 400 })
-    }
-
-    const lastMessage = messages[messages.length - 1]
-    
-    const mockResponse = generateMockAIResponse(lastMessage.content)
-
-    try {
-      await supabase.from('ai_chat_sessions').insert({
-        user_id: user.id,
-        message: lastMessage.content,
-        response: mockResponse,
-        model: 'gpt-4',
-      })
-    } catch (dbError) {
-      console.error('[v0] Error saving chat:', dbError)
-    }
-
-    return NextResponse.json({ message: mockResponse })
-  } catch (error) {
-    console.error('[v0] Chat API error:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
-  }
+interface ChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  timestamp: string
 }
 
-function generateMockAIResponse(userMessage: string): string {
-  const messageLower = userMessage.toLowerCase()
+interface ChatRequest {
+  messages: ChatMessage[]
+}
 
-  if (messageLower.includes('risk') || messageLower.includes('safe')) {
-    return `Based on current market conditions, I recommend focusing on risk management:\n\n1. Position Sizing: Keep each trade under 2% of your portfolio\n2. Diversification: Spread across multiple sectors\n3. Stop-Loss: Set clear exit points before entering trades\n4. Market Volatility: Current VIX is elevated, suggesting cautious approach\n\nWould you like me to analyze specific positions or opportunities?`
+/**
+ * POST /api/chat
+ * 
+ * Accepts a conversation history and runs the DerivIQ workflow.
+ * Returns a formatted response with research and trading recommendations.
+ */
+export async function POST(request: NextRequest) {
+  try {
+    // Verify authentication
+    const supabase = await createClient()
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+
+    if (authError || !user) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      )
+    }
+
+    // Parse request body
+    const body = await request.json() as ChatRequest
+    const { messages } = body
+
+    if (!messages || messages.length === 0) {
+      return NextResponse.json(
+        { error: 'No messages provided' },
+        { status: 400 }
+      )
+    }
+
+    // Get the latest user message
+    const latestUserMessage = [...messages].reverse().find(m => m.role === 'user')
+    
+    if (!latestUserMessage) {
+      return NextResponse.json(
+        { error: 'No user message found' },
+        { status: 400 }
+      )
+    }
+
+    // Check if OPENAI_API_KEY is configured
+    if (!process.env.OPENAI_API_KEY) {
+      console.error('[API] OPENAI_API_KEY is not configured')
+      return NextResponse.json(
+        { error: 'OpenAI API key not configured' },
+        { status: 500 }
+      )
+    }
+
+    // Run the DerivIQ workflow
+    console.log('[API] Running workflow for query:', latestUserMessage.content)
+    const result = await runWorkflow({
+      input_as_text: latestUserMessage.content,
+    })
+
+    console.log('[API] Workflow completed successfully')
+
+    // Format the response for the frontend
+    const research = result.research?.output_parsed?.research_summary || 'Research data unavailable'
+    const decisions = result.decision?.output_parsed?.data || []
+
+    // Build a formatted markdown response
+    let response = `## 📊 Stock Research & Analysis\n\n${research}\n\n`
+
+    if (decisions.length > 0) {
+      response += `## 💼 Trading Recommendations\n\n`
+      
+      decisions.forEach((decision, index) => {
+        response += `### ${decision.stock}\n\n`
+        response += `**Current View:** ${decision.current_view}\n\n`
+        response += `**Suggested Action:** ${decision.suggested_action}\n\n`
+        response += `**Key Reasons:**\n${decision.key_reasons}\n\n`
+        response += `**Risk Factors:**\n${decision.risk_factors}\n\n`
+        
+        if (index < decisions.length - 1) {
+          response += `---\n\n`
+        }
+      })
+    }
+
+    response += `\n---\n\n*⚠️ Disclaimer: This analysis is for educational purposes only and does not constitute financial advice. Always do your own research and consult with a financial advisor before making investment decisions.*`
+
+    // Create a streaming response
+    const readableStream = new ReadableStream({
+      async start(controller) {
+        try {
+          // Stream the response in chunks for better UX
+          const encoder = new TextEncoder()
+          const chunks = response.split('\n')
+          
+          for (const chunk of chunks) {
+            controller.enqueue(encoder.encode(chunk + '\n'))
+            // Small delay between chunks for smooth streaming
+            await new Promise(resolve => setTimeout(resolve, 10))
+          }
+          
+          controller.close()
+        } catch (error) {
+          console.error('[API] Error streaming response:', error)
+          controller.error(error)
+        }
+      },
+    })
+
+    // Return the streaming response
+    return new Response(readableStream, {
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive',
+      },
+    })
+
+  } catch (error) {
+    console.error('[API] Error in chat route:', error)
+    
+    // Return error response
+    return NextResponse.json(
+      { 
+        error: error instanceof Error ? error.message : 'Internal server error',
+        details: error instanceof Error ? error.stack : undefined
+      },
+      { status: 500 }
+    )
   }
-
-  if (messageLower.includes('trade') || messageLower.includes('buy') || messageLower.includes('opportunity')) {
-    return `I've analyzed current market conditions and identified several opportunities:\n\n1. SPY Call Options: Bullish technicals with RSI at 45\n2. Tech Sector: Strong momentum in NVDA and MSFT\n3. Volatility Plays: Consider straddles on upcoming earnings\n\nKey considerations:\n- Market sentiment is cautiously optimistic\n- Fed policy remains accommodative\n- Earnings season approaching\n\nWould you like detailed analysis on any specific symbol?`
-  }
-
-  if (messageLower.includes('market') || messageLower.includes('sentiment')) {
-    return `Current market analysis:\n\nMarket Sentiment: Neutral to Bullish\nTrend: Upward momentum with consolidation\nKey Levels:\n  - SPY Support: $445\n  - SPY Resistance: $465\n\nSector Performance:\n  - Technology: Leading\n  - Financials: Stable\n  - Energy: Underperforming\n\nAI Confidence: 78%\n\nWhat specific aspect would you like to explore?`
-  }
-
-  return `I'm here to help with your trading decisions. I can assist with:\n\n- Trade Analysis: Evaluate specific opportunities\n- Market Insights: Current trends and sentiment\n- Risk Assessment: Position sizing and management\n- News Impact: How events affect your portfolio\n- Technical Analysis: Chart patterns and indicators\n\nWhat would you like to know more about?`
 }
