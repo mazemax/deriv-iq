@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { motion } from 'framer-motion'
 import { Bell, Settings, TrendingUp, User, LogOut, Moon, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -37,18 +38,36 @@ export function DashboardHeader({ userName = 'Trader', unreadAlerts = 0 }: Dashb
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between px-4">
-        <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
+        <motion.div
+          className="flex items-center gap-2"
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <motion.div
+            className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center"
+            whileHover={{ scale: 1.1, rotate: 5 }}
+            whileTap={{ scale: 0.9 }}
+          >
             <TrendingUp className="h-5 w-5 text-primary-foreground" />
-          </div>
+          </motion.div>
           <div>
             <h1 className="text-xl font-bold">DerivIQ</h1>
             <p className="text-xs text-muted-foreground">AI Trading Platform</p>
           </div>
-        </div>
+        </motion.div>
 
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+        <motion.div
+          className="flex items-center gap-2"
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          >
             {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
           </Button>
 
@@ -57,14 +76,36 @@ export function DashboardHeader({ userName = 'Trader', unreadAlerts = 0 }: Dashb
               <Button variant="ghost" size="icon" className="relative">
                 <Bell className="h-5 w-5" />
                 {unreadAlerts > 0 && (
-                  <Badge className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs">
-                    {unreadAlerts}
-                  </Badge>
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className="absolute -top-1 -right-1"
+                  >
+                    <Badge className="h-5 w-5 flex items-center justify-center p-0 text-xs animate-glow-pulse">
+                      {unreadAlerts}
+                    </Badge>
+                    <motion.span
+                      className="absolute inset-0 rounded-full bg-primary"
+                      animate={{
+                        scale: [1, 1.5, 1],
+                        opacity: [0.5, 0, 0.5],
+                      }}
+                      transition={{
+                        duration: 2,
+                        repeat: Infinity,
+                      }}
+                    />
+                  </motion.div>
                 )}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-80">
-              <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+              <DropdownMenuLabel className="flex items-center gap-2">
+                Notifications
+                <Badge variant="secondary" className="ml-auto">
+                  {unreadAlerts}
+                </Badge>
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <div className="p-4 text-sm text-muted-foreground text-center">
                 No new notifications
@@ -74,12 +115,16 @@ export function DashboardHeader({ userName = 'Trader', unreadAlerts = 0 }: Dashb
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon">
+              <Button variant="ghost" className="flex items-center gap-2">
                 <User className="h-5 w-5" />
+                <span className="hidden md:inline text-sm">{userName}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>{userName}</DropdownMenuLabel>
+              <DropdownMenuLabel className="flex items-center gap-2">
+                <span className="text-base">👋</span>
+                {userName}
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem>
                 <User className="mr-2 h-4 w-4" />
@@ -96,7 +141,7 @@ export function DashboardHeader({ userName = 'Trader', unreadAlerts = 0 }: Dashb
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </motion.div>
       </div>
     </header>
   )

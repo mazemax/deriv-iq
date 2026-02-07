@@ -1,6 +1,8 @@
 import { redirect } from 'next/navigation'
+import { motion } from 'framer-motion'
 import { createClient } from '@/lib/supabase/server'
 import { DashboardHeader } from '@/components/dashboard/dashboard-header'
+import { WelcomeBanner } from '@/components/dashboard/welcome-banner'
 import { PortfolioSummary } from '@/components/dashboard/portfolio-summary'
 import { AICopilot } from '@/components/dashboard/ai-copilot'
 import { MarketDataPanel } from '@/components/dashboard/market-data'
@@ -52,6 +54,9 @@ export default async function DashboardPage() {
       <DashboardHeader userName={userName} unreadAlerts={3} />
       
       <main className="container px-4 py-6 space-y-6">
+        {/* Welcome Banner */}
+        <WelcomeBanner userName={userName} />
+
         {/* Portfolio Summary */}
         <PortfolioSummary metrics={mockMetrics} />
 
