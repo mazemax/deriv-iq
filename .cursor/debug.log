@@ -1,0 +1,2 @@
+{"location":"app/layout.tsx","message":"RootLayout rendered","data":{"hasGlobalsImport":true},"timestamp":1770455329777,"runId":"css-debug","hypothesisId":"B"}
+{"location":"components/css-debug.tsx","message":"CSS state","data":{"sheetCount":1,"contentLength":56957,"hasRawTailwindImport":false,"snippet":"/* [next]/internal/font/google/geist_a7695b8e.module.css [app-client] (css) */ @font-face { font-family: Geist; font-style: normal; font-weight: 100 900; font-display: swap; src: url(\"../media/8a480f0"},"timestamp":1770455330451,"runId":"css-debug","hypothesisId":"C_D"}
