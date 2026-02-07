@@ -239,10 +239,11 @@ export function MarketDataPanel() {
                           <RechartsTooltip
                             content={({ active, payload }) => {
                               if (active && payload && payload.length) {
+                                const value = payload[0].value
                                 return (
                                   <div className="bg-popover border rounded-md p-2 shadow-lg">
                                     <p className="text-sm font-medium">
-                                      ${payload[0].value?.toFixed(2)}
+                                      ${typeof value === 'number' ? value.toFixed(2) : '0.00'}
                                     </p>
                                   </div>
                                 )
