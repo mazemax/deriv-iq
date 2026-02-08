@@ -138,17 +138,17 @@ export function MarketDataPanel() {
             ))}
           </TabsList>
 
-          <AnimatePresence mode="wait">
-            {MOCK_SYMBOLS.map((symbol) => {
-              const data = marketData.find((d) => d.symbol === symbol)
-              if (!data) return null
+          {MOCK_SYMBOLS.map((symbol) => {
+            const data = marketData.find((d) => d.symbol === symbol)
+            if (!data) return null
 
-              const isPositive = data.change >= 0
-              const emoji = isPositive ? '🐂' : '🐻'
-              const flash = priceFlash[symbol]
+            const isPositive = data.change >= 0
+            const emoji = isPositive ? '🐂' : '🐻'
+            const flash = priceFlash[symbol]
 
-              return (
-                <TabsContent key={symbol} value={symbol} className="mt-4 space-y-4">
+            return (
+              <TabsContent key={symbol} value={symbol} className="mt-4 space-y-4">
+                <AnimatePresence mode="wait">
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -263,10 +263,10 @@ export function MarketDataPanel() {
                       </ResponsiveContainer>
                     </div>
                   </motion.div>
-                </TabsContent>
-              )
-            })}
-          </AnimatePresence>
+                </AnimatePresence>
+              </TabsContent>
+            )
+          })}
         </Tabs>
       </CardContent>
     </Card>
