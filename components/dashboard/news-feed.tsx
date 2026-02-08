@@ -1,69 +1,75 @@
 'use client'
 
-import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Newspaper, ExternalLink, MessageSquare } from 'lucide-react'
 import { NewsItem } from '@/types/trading'
 import { Button } from '@/components/ui/button'
-
-const MOCK_NEWS: NewsItem[] = [
-  {
-    id: '1',
-    title: 'Fed Signals Potential Rate Cut in Q2',
-    summary: 'Federal Reserve officials hint at possible interest rate adjustments following recent economic data.',
-    source: 'Reuters',
-    url: '#',
-    publishedAt: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
-    sentiment: 'positive',
-    relatedSymbols: ['SPY', 'QQQ'],
-  },
-  {
-    id: '2',
-    title: 'Tech Sector Shows Strong Earnings Growth',
-    summary: 'Major technology companies report better-than-expected quarterly earnings, boosting market sentiment.',
-    source: 'CNBC',
-    url: '#',
-    publishedAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
-    sentiment: 'positive',
-    relatedSymbols: ['AAPL', 'MSFT', 'NVDA'],
-  },
-  {
-    id: '3',
-    title: 'Oil Prices Decline Amid Supply Concerns',
-    summary: 'Crude oil futures drop as global supply outpaces demand projections.',
-    source: 'Bloomberg',
-    url: '#',
-    publishedAt: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
-    sentiment: 'negative',
-    relatedSymbols: ['XLE'],
-  },
-  {
-    id: '4',
-    title: 'EV Market Competition Intensifies',
-    summary: 'Electric vehicle manufacturers announce new models and pricing strategies in competitive market.',
-    source: 'Reuters',
-    url: '#',
-    publishedAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-    sentiment: 'neutral',
-    relatedSymbols: ['TSLA'],
-  },
-  {
-    id: '5',
-    title: 'Inflation Data Comes in Below Expectations',
-    summary: 'Consumer price index shows lower-than-anticipated inflation, easing market concerns.',
-    source: 'CNBC',
-    url: '#',
-    publishedAt: new Date(Date.now() - 1000 * 60 * 180).toISOString(),
-    sentiment: 'positive',
-    relatedSymbols: ['SPY', 'QQQ'],
-  },
-]
+import { useState, useEffect } from 'react'
 
 export function NewsFeed() {
-  const [news] = useState<NewsItem[]>(MOCK_NEWS)
+  const [news, setNews] = useState<NewsItem[]>([])
+  const [activeFilter, setActiveFilter] = useState('all')
+  const [userPositionSymbols, setUserPositionSymbols] = useState<string[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchNews = async () => {
+      try {
+        const response = await fetch('/api/news')
+        const data = await response.json()
+
+        if (data.success && data.news) {
+          // Transform API data to match NewsItem interface
+          const transformedNews: NewsItem[] = data.news.map((item: any) => ({
+            id: item.id,
+            title: item.title,
+            summary: item.summary,
+            source: item.source,
+            url: item.url,
+            publishedAt: item.publishedAt,
+            sentiment: item.sentiment as 'positive' | 'negative' | 'neutral',
+            relatedSymbols: item.symbols || [],
+            impactScore: item.impactScore,
+            timeAgo: item.timeAgo
+          }))
+
+          setNews(transformedNews)
+          setUserPositionSymbols(data.userSymbols || [])
+        }
+        setIsLoading(false)
+      } catch (error) {
+        console.error('Error fetching news:', error)
+        setIsLoading(false)
+      }
+    }
+
+    // Initial fetch
+    fetchNews()
+
+    // Refresh every 5 minutes
+    const interval = setInterval(fetchNews, 5 * 60 * 1000)
+    return () => clearInterval(interval)
+  }, [])
+  
+  const filteredNews = news.filter((item) => {
+    if (activeFilter === 'all') return true
+    if (activeFilter === 'high-impact') return (item.impactScore || 0) > 70
+    if (activeFilter === 'my-positions') {
+      return item.relatedSymbols.some(symbol => userPositionSymbols.includes(symbol))
+    }
+    return true
+  })
+
+  const getWhyItMatters = (item: NewsItem) => {
+    const matchingSymbol = item.relatedSymbols.find(s => userPositionSymbols.includes(s))
+    if (matchingSymbol) {
+      return `This may affect your ${matchingSymbol} position`
+    }
+    return 'Market-wide sentiment may shift based on this news'
+  }
 
   const getSentimentEmoji = (sentiment: NewsItem['sentiment']) => {
     switch (sentiment) {
@@ -89,25 +95,9 @@ export function NewsFeed() {
     }
   }
 
-  const getTimeAgo = (timestamp: string) => {
-    const minutes = Math.floor((Date.now() - new Date(timestamp).getTime()) / 1000 / 60)
-    if (minutes < 60) return `${minutes}m ago`
-    const hours = Math.floor(minutes / 60)
-    if (hours < 24) return `${hours}h ago`
-    const days = Math.floor(hours / 24)
-    return `${days}d ago`
-  }
-
   const isBreaking = (timestamp: string) => {
     const minutes = Math.floor((Date.now() - new Date(timestamp).getTime()) / 1000 / 60)
     return minutes < 30
-  }
-
-  const getImpactScore = (item: NewsItem) => {
-    // Simulate impact score based on sentiment and related symbols
-    if (item.sentiment === 'positive') return Math.floor(Math.random() * 30) + 70
-    if (item.sentiment === 'negative') return Math.floor(Math.random() * 30) + 70
-    return Math.floor(Math.random() * 30) + 40
   }
 
   const container = {
@@ -148,109 +138,161 @@ export function NewsFeed() {
             Live
           </Badge>
         </div>
+        
+        {/* Filter Tabs */}
+        <div className="mt-4">
+          <div className="flex gap-2 p-1 bg-muted rounded-lg">
+            {[
+              { id: 'all', label: 'All' },
+              { id: 'high-impact', label: 'High Impact' },
+              { id: 'my-positions', label: 'My Positions' },
+            ].map((filter) => (
+              <Button
+                key={filter.id}
+                variant={activeFilter === filter.id ? 'default' : 'ghost'}
+                size="sm"
+                className="flex-1 text-xs h-7"
+                onClick={() => setActiveFilter(filter.id)}
+              >
+                {filter.label}
+              </Button>
+            ))}
+          </div>
+        </div>
       </CardHeader>
       <CardContent className="flex-1 min-h-0">
-        <ScrollArea className="h-full pr-4 custom-scrollbar">
-          <motion.div
-            variants={container}
-            initial="hidden"
-            animate="show"
-            className="space-y-4"
-          >
-            {news.map((newsItem) => {
-              const impact = getImpactScore(newsItem)
-              const breaking = isBreaking(newsItem.publishedAt)
-              
-              return (
-                <motion.div
-                  key={newsItem.id}
-                  variants={item}
-                  whileHover={{ scale: 1.02 }}
-                  className={`p-4 rounded-lg border-l-4 ${getSentimentColor(newsItem.sentiment)} ${getSentimentBg(newsItem.sentiment)} hover:shadow-md transition-all cursor-pointer relative`}
-                >
-                  {breaking && (
-                    <motion.div
-                      className="absolute -top-2 -right-2"
-                      animate={{
-                        scale: [1, 1.1, 1],
-                      }}
-                      transition={{
-                        duration: 1,
-                        repeat: Infinity,
-                      }}
-                    >
-                      <Badge className="bg-red-500 text-white border-none">
-                        🔥 BREAKING
-                      </Badge>
-                    </motion.div>
-                  )}
-
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <h4 className="text-sm font-medium leading-tight flex-1 flex items-start gap-2">
-                        <span className="text-xl shrink-0">{getSentimentEmoji(newsItem.sentiment)}</span>
-                        <span>{newsItem.title}</span>
-                      </h4>
-                    </div>
-
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      {newsItem.summary}
-                    </p>
-
-                    {/* Impact score bar */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Market Impact</span>
-                        <span className="font-medium">{impact}%</span>
-                      </div>
-                      <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                        <motion.div
-                          className={`h-full ${
-                            impact > 70 ? 'bg-red-500' : impact > 50 ? 'bg-yellow-500' : 'bg-green-500'
-                          }`}
-                          initial={{ width: 0 }}
-                          animate={{ width: `${impact}%` }}
-                          transition={{ duration: 1, delay: 0.2 }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-medium text-muted-foreground">{newsItem.source}</span>
-                        <span className="text-xs text-muted-foreground">{'|'}</span>
-                        <span className="text-xs text-muted-foreground">{getTimeAgo(newsItem.publishedAt)}</span>
-                      </div>
-                      <div className="flex gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6"
-                          title="Ask AI about this"
-                        >
-                          <MessageSquare className="h-3 w-3" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-6 w-6">
-                          <ExternalLink className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-
-                    {newsItem.relatedSymbols.length > 0 && (
-                      <div className="flex gap-1 flex-wrap">
-                        {newsItem.relatedSymbols.map((symbol) => (
-                          <Badge key={symbol} variant="secondary" className="text-xs">
-                            {symbol}
-                          </Badge>
-                        ))}
-                      </div>
+        {isLoading ? (
+          <div className="flex items-center justify-center h-full">
+            <div className="text-sm text-muted-foreground">Loading news...</div>
+          </div>
+        ) : (
+          <ScrollArea className="h-full pr-4 custom-scrollbar">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeFilter}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.3 }}
+              variants={container}
+              className="space-y-4"
+            >
+              {filteredNews.map((newsItem) => {
+                const impact = newsItem.impactScore || 50
+                const breaking = isBreaking(newsItem.publishedAt)
+                const whyMatters = getWhyItMatters(newsItem)
+                
+                return (
+                  <motion.div
+                    key={newsItem.id}
+                    variants={item}
+                    whileHover={{ scale: 1.02 }}
+                    className={`p-4 rounded-lg border-l-4 ${getSentimentColor(newsItem.sentiment)} ${getSentimentBg(newsItem.sentiment)} hover:shadow-md transition-all cursor-pointer relative`}
+                  >
+                    {breaking && (
+                      <motion.div
+                        className="absolute -top-2 -right-2"
+                        animate={{
+                          scale: [1, 1.1, 1],
+                        }}
+                        transition={{
+                          duration: 1,
+                          repeat: Infinity,
+                        }}
+                      >
+                        <Badge className="bg-red-500 text-white border-none">
+                          🔥 BREAKING
+                        </Badge>
+                      </motion.div>
                     )}
-                  </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="text-sm font-medium leading-tight flex-1 flex items-start gap-2">
+                          <span className="text-xl shrink-0">{getSentimentEmoji(newsItem.sentiment)}</span>
+                          <span>{newsItem.title}</span>
+                        </h4>
+                      </div>
+
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        {newsItem.summary}
+                      </p>
+
+                      {/* Why it matters */}
+                      <div className="p-2 bg-primary/5 border border-primary/10 rounded text-xs">
+                        <strong className="text-primary">Why it matters:</strong> {whyMatters}
+                      </div>
+
+                      {/* Impact score bar */}
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <span className="text-muted-foreground">Market Impact</span>
+                          <span className="font-medium">{impact}%</span>
+                        </div>
+                        <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                          <motion.div
+                            className={`h-full ${
+                              impact > 70 ? 'bg-red-500' : impact > 50 ? 'bg-yellow-500' : 'bg-green-500'
+                            }`}
+                            initial={{ width: 0 }}
+                            animate={{ width: `${impact}%` }}
+                            transition={{ duration: 1, delay: 0.2 }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-medium text-muted-foreground">{newsItem.source}</span>
+                          <span className="text-xs text-muted-foreground">{'|'}</span>
+                          <span className="text-xs text-muted-foreground">{newsItem.timeAgo || 'Just now'}</span>
+                        </div>
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            title="Ask AI about this"
+                          >
+                            <MessageSquare className="h-3 w-3" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-6 w-6">
+                            <ExternalLink className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      {newsItem.relatedSymbols.length > 0 && (
+                        <div className="flex gap-1 flex-wrap">
+                          {newsItem.relatedSymbols.map((symbol) => (
+                            <Badge 
+                              key={symbol} 
+                              variant={userPositionSymbols.includes(symbol) ? 'default' : 'secondary'} 
+                              className="text-xs"
+                            >
+                              {symbol}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                )
+              })}
+              
+              {filteredNews.length === 0 && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="text-center py-8 text-muted-foreground text-sm"
+                >
+                  No news items match this filter
                 </motion.div>
-              )
-            })}
-          </motion.div>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </ScrollArea>
+        )}
       </CardContent>
     </Card>
   )

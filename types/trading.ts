@@ -23,6 +23,12 @@ export interface Trade {
   exitPrice?: number
   profitLoss?: number
   createdAt: string
+  stopLoss?: number
+  takeProfit?: number
+  riskPercent?: number
+  strategyTag?: string
+  emotionTag?: string
+  journalNote?: string
 }
 
 export interface PortfolioMetrics {
@@ -71,4 +77,31 @@ export interface Alert {
   symbol?: string
   timestamp: string
   read: boolean
+}
+
+export interface RiskSettings {
+  defaultRiskPercent: number
+  maxRiskPerTrade: number
+  maxDailyLoss: number
+  maxOpenRisk: number
+  consecutiveLossLimit: number
+}
+
+export interface JournalEntry {
+  id: string
+  tradeId: string
+  strategyTag: 'Breakout' | 'Pullback' | 'Scalp' | 'Swing' | 'Earnings Play' | 'Other'
+  emotionTag: 'Calm' | 'FOMO' | 'Revenge' | 'Boredom' | 'Confident' | 'Anxious'
+  note?: string
+  timestamp: string
+  outcome: 'win' | 'loss' | 'breakeven'
+  profitLoss: number
+}
+
+export interface DailyRiskBudget {
+  usedPercent: number
+  limitPercent: number
+  tradesCount: number
+  lossesCount: number
+  consecutiveLosses: number
 }

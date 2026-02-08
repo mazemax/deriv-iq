@@ -5,101 +5,89 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
-import { TrendingUp, TrendingDown, BarChart3 } from 'lucide-react'
+import { TrendingUp, TrendingDown, BarChart3, HelpCircle, ChevronDown, ChevronUp } from 'lucide-react'
 import { MarketData } from '@/types/trading'
 import { AreaChart, Area, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer } from 'recharts'
 import { TooltipInfo } from './tooltip-info'
+import { Button } from '@/components/ui/button'
 
-const MOCK_SYMBOLS = ['SPY', 'QQQ', 'AAPL', 'TSLA', 'NVDA', 'MSFT']
-
-// Generate mock price history data
-function generatePriceHistory(basePrice: number, points: number = 20) {
-  const data = []
-  let price = basePrice
-  
-  for (let i = 0; i < points; i++) {
-    const change = (Math.random() - 0.5) * (basePrice * 0.02)
-    price += change
-    data.push({
-      time: i,
-      price: price,
-    })
-  }
-  
-  return data
-}
+const DEFAULT_SYMBOLS = ['SPY', 'QQQ', 'AAPL', 'TSLA', 'NVDA', 'MSFT']
 
 export function MarketDataPanel() {
   const [marketData, setMarketData] = useState<MarketData[]>([])
   const [selectedSymbol, setSelectedSymbol] = useState('SPY')
   const [priceHistory, setPriceHistory] = useState<Record<string, any[]>>({})
   const [priceFlash, setPriceFlash] = useState<Record<string, 'green' | 'red' | null>>({})
+  const [showExplainer, setShowExplainer] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
 
-  useEffect(() => {
-    const generateMockData = (): MarketData[] => {
-      return MOCK_SYMBOLS.map((symbol) => {
-        const basePrice = symbol === 'SPY' ? 450 : symbol === 'QQQ' ? 380 : Math.random() * 300 + 100
-        const change = (Math.random() - 0.5) * 10
-        const changePercent = (change / basePrice) * 100
-        
-        return {
+  const fetchMarketData = async () => {
+    try {
+      const symbolsParam = DEFAULT_SYMBOLS.join(',')
+      const response = await fetch(`/api/market-data?symbols=${symbolsParam}`)
+      const data = await response.json()
+
+      if (data.success && data.quotes) {
+        const formattedData: MarketData[] = Object.entries(data.quotes).map(([symbol, quote]: [string, any]) => ({
           symbol,
-          price: basePrice + change,
-          change,
-          changePercent,
-          volume: Math.floor(Math.random() * 100000000),
-          high: basePrice + Math.abs(change) + Math.random() * 5,
-          low: basePrice - Math.abs(change) - Math.random() * 5,
-          open: basePrice,
-        }
-      })
-    }
+          price: quote.price || 0,
+          change: quote.change || 0,
+          changePercent: quote.changePercent || 0,
+          volume: 0, // Finnhub quote endpoint doesn't include volume
+          high: quote.high || 0,
+          low: quote.low || 0,
+          open: quote.open || 0,
+        }))
 
-    // Initialize price history for all symbols
-    const initialHistory: Record<string, any[]> = {}
-    MOCK_SYMBOLS.forEach((symbol) => {
-      const basePrice = symbol === 'SPY' ? 450 : symbol === 'QQQ' ? 380 : Math.random() * 300 + 100
-      initialHistory[symbol] = generatePriceHistory(basePrice)
-    })
-    setPriceHistory(initialHistory)
-
-    setMarketData(generateMockData())
-
-    const interval = setInterval(() => {
-      const newData = generateMockData()
-      
-      // Check for price changes and trigger flash animation
-      setMarketData((prev) => {
-        const flashes: Record<string, 'green' | 'red' | null> = {}
-        newData.forEach((newItem) => {
-          const oldItem = prev.find((p) => p.symbol === newItem.symbol)
-          if (oldItem) {
-            if (newItem.price > oldItem.price) {
-              flashes[newItem.symbol] = 'green'
-            } else if (newItem.price < oldItem.price) {
-              flashes[newItem.symbol] = 'red'
+        // Check for price changes and trigger flash animation
+        setMarketData((prev) => {
+          const flashes: Record<string, 'green' | 'red' | null> = {}
+          formattedData.forEach((newItem) => {
+            const oldItem = prev.find((p) => p.symbol === newItem.symbol)
+            if (oldItem && oldItem.price !== newItem.price) {
+              if (newItem.price > oldItem.price) {
+                flashes[newItem.symbol] = 'green'
+              } else if (newItem.price < oldItem.price) {
+                flashes[newItem.symbol] = 'red'
+              }
             }
-          }
+          })
+          setPriceFlash(flashes)
+          setTimeout(() => setPriceFlash({}), 500)
+          return formattedData
         })
-        setPriceFlash(flashes)
-        setTimeout(() => setPriceFlash({}), 500)
-        return newData
-      })
 
-      // Update price history
-      setPriceHistory((prev) => {
-        const updated = { ...prev }
-        newData.forEach((item) => {
-          if (updated[item.symbol]) {
+        // Update price history
+        setPriceHistory((prev) => {
+          const updated = { ...prev }
+          formattedData.forEach((item) => {
+            if (!updated[item.symbol]) {
+              updated[item.symbol] = []
+            }
             updated[item.symbol] = [
-              ...updated[item.symbol].slice(1),
+              ...updated[item.symbol].slice(-19), // Keep last 19 points
               { time: updated[item.symbol].length, price: item.price },
             ]
-          }
+          })
+          return updated
         })
-        return updated
-      })
-    }, 3000)
+
+        setIsLoading(false)
+      }
+    } catch (error) {
+      console.error('Error fetching market data:', error)
+      setIsLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    // Initial fetch
+    fetchMarketData()
+
+    // Fetch every 60 seconds (respecting Finnhub rate limits)
+    const interval = setInterval(() => {
+      fetchMarketData()
+    }, 60000)
 
     return () => clearInterval(interval)
   }, [])
@@ -129,18 +117,23 @@ export function MarketDataPanel() {
         </div>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col gap-4">
-        <Tabs defaultValue={selectedSymbol} onValueChange={setSelectedSymbol} className="w-full">
-          <TabsList className="grid grid-cols-3 lg:grid-cols-6 w-full">
-            {MOCK_SYMBOLS.map((symbol) => (
-              <TabsTrigger key={symbol} value={symbol} className="text-xs">
-                {symbol}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        {isLoading ? (
+          <div className="flex items-center justify-center h-48">
+            <div className="text-sm text-muted-foreground">Loading market data...</div>
+          </div>
+        ) : (
+          <Tabs defaultValue={selectedSymbol} onValueChange={setSelectedSymbol} className="w-full">
+            <TabsList className="grid grid-cols-3 lg:grid-cols-6 w-full">
+              {DEFAULT_SYMBOLS.map((symbol) => (
+                <TabsTrigger key={symbol} value={symbol} className="text-xs">
+                  {symbol}
+                </TabsTrigger>
+              ))}
+            </TabsList>
 
-          {MOCK_SYMBOLS.map((symbol) => {
-            const data = marketData.find((d) => d.symbol === symbol)
-            if (!data) return null
+            {DEFAULT_SYMBOLS.map((symbol) => {
+              const data = marketData.find((d) => d.symbol === symbol)
+              if (!data) return null
 
             const isPositive = data.change >= 0
             const emoji = isPositive ? '🐂' : '🐻'
@@ -213,7 +206,7 @@ export function MarketDataPanel() {
                           <p className="text-xs text-muted-foreground">Volume</p>
                           <TooltipInfo content="Total number of shares traded today (in millions)" />
                         </div>
-                        <p className="text-sm font-medium">{(data.volume / 1000000).toFixed(2)}M</p>
+                        <p className="text-sm font-medium">{data.volume > 0 ? (data.volume / 1000000).toFixed(2) + 'M' : 'N/A'}</p>
                       </div>
                     </div>
 
@@ -262,12 +255,54 @@ export function MarketDataPanel() {
                         </AreaChart>
                       </ResponsiveContainer>
                     </div>
+
+                    {/* What does this mean? Explainer */}
+                    <div className="border-t pt-3">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full flex items-center justify-between text-xs h-8"
+                        onClick={() => setShowExplainer(!showExplainer)}
+                      >
+                        <div className="flex items-center gap-2">
+                          <HelpCircle className="h-3 w-3 text-primary" />
+                          <span className="font-medium">What does this mean?</span>
+                        </div>
+                        {showExplainer ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                      </Button>
+
+                      <AnimatePresence>
+                        {showExplainer && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.3 }}
+                            className="overflow-hidden"
+                          >
+                            <div className="p-3 bg-primary/5 border border-primary/10 rounded-lg mt-2 space-y-2">
+                              <p className="text-xs leading-relaxed">
+                                <strong>{symbol}</strong> is trading {data.price < data.open ? 'below' : 'above'} today's open price of ${data.open.toFixed(2)}, 
+                                which may indicate {data.price < data.open ? 'selling pressure' : 'buying momentum'}. 
+                                Volume is {data.volume > 50000000 ? 'above average' : 'moderate'}, 
+                                suggesting {data.volume > 50000000 ? 'strong participation' : 'normal trading activity'}.
+                              </p>
+                              <p className="text-xs leading-relaxed text-muted-foreground">
+                                💡 <strong>For beginners:</strong> If the current price is above the open, buyers are in control. 
+                                If it's below, sellers are pushing the price down. Higher volume means more people are actively trading.
+                              </p>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
                   </motion.div>
                 </AnimatePresence>
               </TabsContent>
             )
           })}
         </Tabs>
+        )}
       </CardContent>
     </Card>
   )

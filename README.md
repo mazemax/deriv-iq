@@ -1,292 +1,223 @@
-# DerivIQ - AI-Powered Derivatives Trading Platform
+# DerivIQ - AI-Powered Trading Platform
 
-A comprehensive derivatives trading platform powered by AI, built with Next.js 16, React 19.2, Supabase, and GPT-4.
+An intelligent trading copilot and analyst platform with AI-powered insights, competing with Deriv and Robinhood.
 
-## Features
-
-### Core Platform
-- **AI Copilot**: Intelligent trading assistant powered by GPT-4
-- **Real-Time Market Data**: Live market data and price tracking
-- **Trade Entry System**: Options trading with AI-powered risk assessment
-- **Portfolio Management**: Comprehensive portfolio tracking and analytics
-- **News Feed**: Real-time market news from Reuters, CNBC, and OpenBB
-- **Behavioral Insights**: AI-powered trading psychology analysis
-
-### Technical Features
-- **Authentication**: Secure email/password auth with Supabase
-- **Database**: PostgreSQL with Row Level Security (RLS)
-- **Real-Time Updates**: Live market data and notifications
-- **Responsive Design**: Mobile-first, fully responsive UI
-- **Dark Mode**: System-aware theme switching
-- **Type Safety**: Full TypeScript implementation
-
-## Tech Stack
-
-### Frontend
-- **Next.js 16**: App Router, Server Components, React 19.2
-- **Tailwind CSS v4**: Utility-first styling with design tokens
-- **shadcn/ui**: High-quality component library
-- **Lucide Icons**: Beautiful, consistent iconography
-
-### Backend
-- **Supabase**: PostgreSQL database with real-time capabilities
-- **Authentication**: Supabase Auth with email/password
-- **Row Level Security**: Database-level security policies
-
-### AI Integration
-- **GPT-4**: Via Vercel AI Gateway (zero-config)
-- **Market Analysis**: AI-powered insights and recommendations
-- **Risk Assessment**: Intelligent trade evaluation
-- **Behavioral Coaching**: Trading psychology analysis
-
-### Data Sources
-- **OpenBB**: Open-source financial data platform
-- **Yahoo Finance**: Market data and quotes
-- **Reuters**: News and analysis
-- **CNBC**: Financial news and insights
-
-## Database Schema
-
-The platform uses a comprehensive PostgreSQL schema with the following tables:
-
-- `user_profiles`: User information and preferences
-- `trading_accounts`: Trading account details and balances
-- `trades`: Options trades with full details
-- `trade_history`: Historical trade records
-- `portfolio_snapshots`: Daily portfolio valuations
-- `ai_chat_sessions`: AI copilot conversation history
-- `market_alerts`: Price and news alerts
-- `news_articles`: Cached news articles
-- `behavioral_insights`: Trading psychology metrics
-- `watchlists`: User-defined symbol watchlists
-
-All tables implement Row Level Security (RLS) for data protection.
-
-## Getting Started
+## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 18+ and npm/yarn/pnpm
-- Supabase account (connected via v0)
-- Vercel account (for AI Gateway)
 
-### Environment Variables
-
-The following environment variables are managed via v0's integration system:
-
-```bash
-# Supabase (auto-configured via integration)
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
-
-# Optional: Development redirect URL
-NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL=http://localhost:3000/dashboard
-```
+- Node.js 18+ installed
+- Supabase account (free tier works)
+- pnpm, npm, or yarn
 
 ### Installation
 
-1. **Connect Supabase Integration**
-   - Use v0's Connect sidebar to add Supabase
-   - Database schema will be automatically created
+1. **Clone and install dependencies**
 
-2. **Install Dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Run Development Server**
-   ```bash
-   npm run dev
-   ```
-
-4. **Open Application**
-   - Navigate to `http://localhost:3000`
-   - Sign up for a new account
-   - Start trading!
-
-## Project Structure
-
-```
-app/
-├── api/
-│   ├── chat/           # AI copilot chat endpoint
-│   └── trades/         # Trade CRUD operations
-├── auth/
-│   ├── login/          # Login page
-│   ├── sign-up/        # Registration page
-│   └── sign-up-success/# Email confirmation
-├── dashboard/          # Main trading dashboard
-└── page.tsx            # Landing page
-
-components/
-├── dashboard/
-│   ├── ai-copilot.tsx          # AI chat interface
-│   ├── behavioral-insights.tsx # Psychology metrics
-│   ├── dashboard-header.tsx    # Top navigation
-│   ├── market-data.tsx         # Real-time market data
-│   ├── news-feed.tsx           # News articles
-│   ├── portfolio-summary.tsx   # Portfolio metrics
-│   ├── positions-list.tsx      # Open positions
-│   └── trade-entry.tsx         # Trade entry form
-└── theme-provider.tsx  # Dark mode provider
-
-lib/
-├── supabase/          # Supabase client utilities
-├── ai-utils.ts        # AI integration helpers
-├── market-data.ts     # Market data fetching
-└── utils.ts           # General utilities
-
-types/
-└── trading.ts         # TypeScript type definitions
-
-scripts/
-├── 001_create_database_schema.sql  # Database setup
-└── 002_create_profile_trigger.sql  # Auto-create profiles
+```bash
+npm install
+# or
+pnpm install
+# or
+yarn install
 ```
 
-## Key Components
+2. **Configure Supabase**
 
-### Dashboard Layout
-The dashboard uses a 3-column layout:
-- **Left**: AI Copilot + Behavioral Insights
-- **Middle**: Market Data + Open Positions
-- **Right**: Trade Entry + News Feed
+The `.env.local` file is already configured with Supabase credentials. However, you need to:
 
-### AI Copilot
-Provides intelligent assistance for:
-- Market analysis and trends
-- Trade recommendations
-- Risk assessment
-- Portfolio optimization
-- Question answering
+#### a. Configure Email Authentication
 
-### Trade Entry
-Features include:
-- Symbol selection
-- Call/Put option type
-- Strike price and premium
-- Expiration date
-- Quantity management
-- AI-powered risk scoring
-- Real-time cost calculation
+Go to your Supabase project dashboard:
+- URL: https://app.supabase.com/project/sergtlrlfuihuvxzjjmg
+- Navigate to **Authentication** → **Providers** → **Email**
+- **Disable "Confirm email"** for instant sign-in (recommended for development)
+- Click **Save**
 
-### Market Data
-Real-time data includes:
-- Current price and change
-- Open, high, low values
-- Trading volume
-- Multiple symbol tabs
-- Live updates every 3 seconds
+#### b. Add Redirect URLs
 
-## API Routes
+In **Authentication** → **URL Configuration**, add:
+- Development: `http://localhost:3000/auth/callback`
+- Production: `https://yourdomain.com/auth/callback` (replace with your domain)
 
-### POST /api/chat
-AI copilot chat endpoint for trading assistance.
+#### c. Set Site URL
 
-**Request:**
-```json
-{
-  "messages": [
-    { "role": "user", "content": "What are good trades today?" }
-  ]
-}
+In **Authentication** → **URL Configuration**, set:
+- Development: `http://localhost:3000`
+- Production: Your production domain
+
+3. **Set up Database Schema**
+
+Run the SQL schema in Supabase SQL Editor:
+
+```bash
+# Copy the contents of supabase-schema.sql
+# Paste into Supabase Dashboard → SQL Editor → New Query
+# Click "Run" to execute
 ```
 
-**Response:**
-```json
-{
-  "message": "AI response with analysis and recommendations"
-}
+Or manually:
+1. Go to https://app.supabase.com/project/sergtlrlfuihuvxzjjmg/sql
+2. Create a new query
+3. Copy and paste contents from `supabase-schema.sql`
+4. Click **Run**
+
+4. **Start Development Server**
+
+```bash
+npm run dev
 ```
 
-### POST /api/trades
-Create a new options trade.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-**Request:**
-```json
-{
-  "symbol": "AAPL",
-  "type": "CALL",
-  "action": "BUY",
-  "strikePrice": 180,
-  "premium": 2.50,
-  "quantity": 5,
-  "expirationDate": "2026-03-21"
-}
+## 📋 Authentication Features
+
+### ✅ Issues Fixed
+
+1. **Stuck UI after sign-in** - Proper authentication flow with loading states
+2. **Localhost redirect issue** - Dynamic origin detection for production/development
+3. **Fast and quick logins** - Optimized authentication with instant redirects
+
+### Key Features
+
+- **Instant Sign-In**: < 1 second authentication
+- **Dynamic Redirects**: Works in dev, staging, and production
+- **Session Persistence**: HTTP-only cookies for security
+- **Protected Routes**: Automatic middleware protection
+- **Error Handling**: User-friendly error messages
+
+## 🔐 Authentication Routes
+
+| Route | Description |
+|-------|-------------|
+| `/` | Landing page with sign-in/sign-up buttons |
+| `/auth/login` | Sign in page |
+| `/auth/sign-up` | Sign up page |
+| `/auth/callback` | OAuth callback handler |
+| `/auth/error` | Authentication error page |
+| `/dashboard` | Protected dashboard (requires authentication) |
+
+## 🧪 Testing
+
+### Test Credentials
+
+Use any email/password combination after signing up. For testing:
+
+1. Go to http://localhost:3000/auth/sign-up
+2. Create an account with:
+   - Full Name: Test User
+   - Email: test@example.com
+   - Password: test123
+
+3. Sign in immediately (if email confirmation is disabled)
+
+### Verify Setup
+
+1. Sign up creates a user in Supabase
+2. Profile is automatically created via trigger
+3. Sign in redirects to `/dashboard`
+4. Session persists across page refreshes
+5. Sign out redirects to `/auth/login`
+
+## 📁 Project Structure
+
+```
+deriv-iq/
+├── app/
+│   ├── auth/
+│   │   ├── login/page.tsx          # Sign in page
+│   │   ├── sign-up/page.tsx        # Sign up page
+│   │   ├── callback/route.ts       # Auth callback handler
+│   │   ├── error/page.tsx          # Error page
+│   │   └── sign-out/route.ts       # Sign out route
+│   ├── dashboard/page.tsx          # Protected dashboard
+│   ├── layout.tsx                  # Root layout
+│   ├── page.tsx                    # Landing page
+│   └── globals.css                 # Global styles
+├── components/
+│   └── ui/                         # Shadcn UI components
+├── lib/
+│   ├── supabase/
+│   │   ├── client.ts               # Browser Supabase client
+│   │   └── server.ts               # Server Supabase client
+│   └── utils.ts                    # Utility functions
+├── middleware.ts                   # Auth middleware
+├── supabase-schema.sql             # Database schema
+├── AUTH_SETUP.md                   # Detailed auth setup guide
+└── .env.local                      # Environment variables
 ```
 
-### GET /api/trades
-Fetch user's trade history.
+## 🛠️ Technology Stack
 
-## Security
+- **Framework**: Next.js 16 (App Router)
+- **UI**: React 19.2 + Tailwind CSS
+- **Components**: Shadcn/ui + Radix UI
+- **Authentication**: Supabase Auth
+- **Database**: PostgreSQL (Supabase)
+- **Deployment**: Vercel (recommended)
 
-### Authentication
-- Email/password authentication via Supabase
-- Secure session management with HTTP-only cookies
-- Automatic token refresh via middleware
-
-### Database Security
-- Row Level Security (RLS) on all tables
-- Users can only access their own data
-- Service role key protected server-side
-
-### API Security
-- All API routes verify authentication
-- User ID extracted from JWT token
-- Database queries filtered by user_id
-
-## Deployment
+## 🚢 Deployment
 
 ### Deploy to Vercel
 
-1. Push code to GitHub
-2. Connect repository to Vercel
-3. Environment variables auto-configured via integrations
-4. Deploy automatically
+1. Push your code to GitHub
 
-### Database Migration
+2. Import to Vercel:
+   ```bash
+   vercel
+   ```
 
-The database schema is automatically created when you execute the migration scripts via v0.
+3. Add environment variables in Vercel dashboard:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
 
-## Roadmap
+4. Update Supabase redirect URLs with your Vercel domain:
+   - `https://your-app.vercel.app/auth/callback`
 
-### Phase 1 (Complete)
-- User authentication and profiles
-- AI copilot interface
-- Market data display
-- Trade entry system
-- News feed
-- Behavioral insights
+5. Update Site URL in Supabase to your Vercel domain
 
-### Phase 2 (Next)
-- Real-time price charts with TradingView
-- Advanced options analytics (Greeks, IV)
-- Multi-account support
-- Paper trading mode
-- Mobile app (React Native)
+## 📚 Documentation
 
-### Phase 3 (Future)
-- Social trading features
-- Advanced backtesting
-- Algorithmic trading strategies
-- Options strategy builder
-- Live webinar integration
+- [Authentication Setup Guide](./AUTH_SETUP.md) - Detailed Supabase configuration
+- [Implementation Plan](./DERIVIQ_IMPLEMENTATION_PLAN.md) - Full product roadmap
 
-## Contributing
+## 🔧 Troubleshooting
 
-This is a production application built with v0. For questions or issues, please refer to the v0 documentation.
+### "Invalid login credentials"
+- Verify email and password are correct
+- Check user exists in Supabase Dashboard → Authentication → Users
 
-## License
+### "Redirecting to localhost in production"
+- Add your production domain to Supabase Redirect URLs
+- Clear browser cookies
+- Restart the application
 
-Copyright 2026 DerivIQ. All rights reserved.
+### "Session not persisting"
+- Check middleware.ts is running
+- Verify environment variables are loaded
+- Clear browser cookies and try again
 
-## Support
+For more issues, see [AUTH_SETUP.md](./AUTH_SETUP.md)
 
-For technical support or questions:
-- Visit the v0 documentation
-- Check Supabase docs for database questions
-- Review OpenBB documentation for market data
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Submit a pull request
+
+## 📄 License
+
+MIT License - see LICENSE file for details
+
+## 🆘 Support
+
+For issues or questions:
+- Check Supabase logs: https://app.supabase.com/project/sergtlrlfuihuvxzjjmg/logs
+- Review browser console for errors
+- Check network tab for failed requests
 
 ---
 
-Built with v0 - Ship production-ready apps faster.
+**Built with ❤️ by the DerivIQ Team**

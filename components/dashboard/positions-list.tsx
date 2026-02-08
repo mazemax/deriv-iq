@@ -4,56 +4,72 @@ import { motion } from 'framer-motion'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { TrendingUp, TrendingDown, X, MessageSquare, Clock } from 'lucide-react'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { TrendingUp, TrendingDown, X, MessageSquare, Clock, BookOpen, ChevronDown, ChevronUp } from 'lucide-react'
 import { Trade } from '@/types/trading'
 import { AnimatedCounter } from './animated-counter'
-
-const MOCK_POSITIONS: Trade[] = [
-  {
-    id: '1',
-    symbol: 'SPY',
-    type: 'CALL',
-    action: 'BUY',
-    strikePrice: 450,
-    premium: 2.50,
-    expirationDate: '2026-03-20',
-    quantity: 5,
-    status: 'OPEN',
-    entryPrice: 2.50,
-    profitLoss: 125,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    symbol: 'AAPL',
-    type: 'PUT',
-    action: 'BUY',
-    strikePrice: 180,
-    premium: 3.20,
-    expirationDate: '2026-03-15',
-    quantity: 3,
-    status: 'OPEN',
-    entryPrice: 3.20,
-    profitLoss: -48,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: '3',
-    symbol: 'TSLA',
-    type: 'CALL',
-    action: 'BUY',
-    strikePrice: 250,
-    premium: 5.00,
-    expirationDate: '2026-04-18',
-    quantity: 2,
-    status: 'OPEN',
-    entryPrice: 5.00,
-    profitLoss: 200,
-    createdAt: new Date().toISOString(),
-  },
-]
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { AnimatePresence } from 'framer-motion'
+import { useState, useEffect } from 'react'
 
 export function PositionsList() {
+  const [positions, setPositions] = useState<Trade[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [closingPositionId, setClosingPositionId] = useState<string | null>(null)
+  const [journalData, setJournalData] = useState({
+    strategyTag: '',
+    emotionTag: '',
+    note: '',
+  })
+  const [expandedJournalId, setExpandedJournalId] = useState<string | null>(null)
+
+  useEffect(() => {
+    const fetchPositions = async () => {
+      try {
+        const response = await fetch('/api/trades?status=open')
+        const data = await response.json()
+
+        if (data.success && data.trades) {
+          // Transform API data to match Trade interface
+          const transformedTrades: Trade[] = data.trades.map((trade: any) => ({
+            id: trade.id,
+            symbol: trade.symbol,
+            type: trade.type?.toUpperCase() || 'STOCK',
+            action: trade.direction?.toUpperCase() || 'BUY',
+            strikePrice: trade.strikePrice || 0,
+            premium: trade.premium || trade.entryPrice,
+            expirationDate: trade.expirationDate || null,
+            quantity: trade.quantity,
+            status: trade.status?.toUpperCase() || 'OPEN',
+            entryPrice: trade.entryPrice,
+            profitLoss: trade.unrealizedPnL || 0,
+            createdAt: trade.openedAt,
+            strategyTag: trade.tags?.find((t: string) => 
+              ['Breakout', 'Pullback', 'Scalp', 'Swing', 'Earnings Play', 'Other'].includes(t)
+            ),
+            emotionTag: trade.tags?.find((t: string) => 
+              ['Calm', 'FOMO', 'Revenge', 'Boredom', 'Confident', 'Anxious'].includes(t)
+            ),
+            notes: trade.notes
+          }))
+
+          setPositions(transformedTrades)
+        }
+        setIsLoading(false)
+      } catch (error) {
+        console.error('Error fetching positions:', error)
+        setIsLoading(false)
+      }
+    }
+
+    fetchPositions()
+
+    // Refresh every 30 seconds
+    const interval = setInterval(fetchPositions, 30000)
+    return () => clearInterval(interval)
+  }, [])
   const getDaysUntilExpiration = (expirationDate: string) => {
     const days = Math.ceil((new Date(expirationDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
     return days
@@ -83,22 +99,37 @@ export function PositionsList() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          Open Positions 📊
-        </CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-lg flex items-center gap-2">
+            Open Positions 📊
+          </CardTitle>
+          <Badge variant="secondary" className="text-sm">
+            {positions.length} Active
+          </Badge>
+        </div>
       </CardHeader>
       <CardContent>
-        <motion.div
-          variants={container}
-          initial="hidden"
-          animate="show"
-          className="space-y-3"
-        >
-          {MOCK_POSITIONS.map((position) => {
+        {isLoading ? (
+          <div className="text-center py-8 text-muted-foreground text-sm">
+            Loading positions...
+          </div>
+        ) : positions.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground text-sm">
+            No open positions. Start trading to see your positions here.
+          </div>
+        ) : (
+          <ScrollArea className="max-h-[500px] pr-4">
+            <motion.div
+              variants={container}
+              initial="hidden"
+              animate="show"
+              className="space-y-3"
+            >
+              {positions.map((position) => {
             const isProfit = (position.profitLoss || 0) >= 0
             const profitPercent = ((position.profitLoss || 0) / (position.entryPrice * position.quantity * 100)) * 100
-            const daysLeft = getDaysUntilExpiration(position.expirationDate)
-            const urgency = getExpirationUrgency(daysLeft)
+            const daysLeft = position.expirationDate ? getDaysUntilExpiration(position.expirationDate) : null
+            const urgency = daysLeft !== null ? getExpirationUrgency(daysLeft) : null
 
             return (
               <motion.div
@@ -107,13 +138,13 @@ export function PositionsList() {
                 whileHover={{ scale: 1.02, y: -2 }}
                 className={`relative overflow-hidden rounded-lg border-2 transition-all ${
                   isProfit
-                    ? 'border-green-500/30 bg-gradient-to-r from-green-500/5 to-transparent'
-                    : 'border-red-500/30 bg-gradient-to-r from-red-500/5 to-transparent'
+                    ? 'border-green-500/30 bg-linear-to-r from-green-500/5 to-transparent'
+                    : 'border-red-500/30 bg-linear-to-r from-red-500/5 to-transparent'
                 }`}
               >
                 <div className="flex items-center justify-between p-4">
                   <div className="flex-1 space-y-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold text-lg">{position.symbol}</span>
                       <Badge variant="outline" className="text-xs">
                         {position.type === 'CALL' ? '📈' : '📉'} {position.type}
@@ -121,26 +152,42 @@ export function PositionsList() {
                       <span className="text-xs text-muted-foreground">
                         ${position.strikePrice}
                       </span>
+                      {position.strategyTag && (
+                        <Badge variant="secondary" className="text-xs">
+                          {position.strategyTag}
+                        </Badge>
+                      )}
+                      {position.emotionTag && (
+                        <Badge variant="outline" className="text-xs opacity-70">
+                          {position.emotionTag}
+                        </Badge>
+                      )}
                       {Math.abs(profitPercent) > 20 && isProfit && (
                         <span className="text-xl animate-bounce-in">🔥</span>
                       )}
                     </div>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground">
                       <span>{position.quantity}x contracts</span>
-                      <span>{'|'}</span>
-                      <div className={`flex items-center gap-1 ${urgency.color}`}>
-                        <Clock className="h-3 w-3" />
-                        <span>{daysLeft}d left</span>
-                        <span>{urgency.emoji}</span>
+                      {urgency && (
+                        <>
+                          <span>{'|'}</span>
+                          <div className={`flex items-center gap-1 ${urgency.color}`}>
+                            <Clock className="h-3 w-3" />
+                            <span>{daysLeft}d left</span>
+                            <span>{urgency.emoji}</span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                    {position.expirationDate && (
+                      <div className="text-xs text-muted-foreground">
+                        Exp: {new Date(position.expirationDate).toLocaleDateString('en-US', { 
+                          month: 'short', 
+                          day: 'numeric',
+                          year: 'numeric' 
+                        })}
                       </div>
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      Exp: {new Date(position.expirationDate).toLocaleDateString('en-US', { 
-                        month: 'short', 
-                        day: 'numeric',
-                        year: 'numeric' 
-                      })}
-                    </div>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-3">
@@ -180,6 +227,18 @@ export function PositionsList() {
 
                 {/* Action buttons */}
                 <div className="px-4 pb-3 flex gap-2">
+                  {(position.strategyTag || position.emotionTag) && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="flex items-center gap-1 text-xs"
+                      onClick={() => setExpandedJournalId(expandedJournalId === position.id ? null : position.id)}
+                    >
+                      <BookOpen className="h-3 w-3" />
+                      Journal
+                      {expandedJournalId === position.id ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     size="sm"
@@ -193,21 +252,173 @@ export function PositionsList() {
                     variant="ghost"
                     size="sm"
                     className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                    onClick={() => setClosingPositionId(position.id)}
                   >
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
 
+                {/* Expanded Journal View */}
+                <AnimatePresence>
+                  {expandedJournalId === position.id && (position.strategyTag || position.emotionTag) && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.3 }}
+                      className="overflow-hidden border-t"
+                    >
+                      <div className="p-4 space-y-2 bg-muted/20">
+                        <div className="flex items-center gap-2 text-xs">
+                          <BookOpen className="h-3 w-3 text-muted-foreground" />
+                          <span className="text-muted-foreground">Trade Journal</span>
+                        </div>
+                        {position.strategyTag && (
+                          <div className="text-sm">
+                            <span className="text-muted-foreground">Strategy: </span>
+                            <strong>{position.strategyTag}</strong>
+                          </div>
+                        )}
+                        {position.emotionTag && (
+                          <div className="text-sm">
+                            <span className="text-muted-foreground">Emotion: </span>
+                            <strong>{position.emotionTag}</strong>
+                          </div>
+                        )}
+                        {position.journalNote && (
+                          <div className="text-sm">
+                            <span className="text-muted-foreground">Note: </span>
+                            <span className="italic">"{position.journalNote}"</span>
+                          </div>
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Close & Rate Journal Panel */}
+                <AnimatePresence>
+                  {closingPositionId === position.id && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.3 }}
+                      className="overflow-hidden border-t"
+                    >
+                      <div className="p-4 space-y-4 bg-primary/5">
+                        <div className="flex items-center gap-2">
+                          <BookOpen className="h-4 w-4 text-primary" />
+                          <h4 className="text-sm font-semibold">Close & Rate Trade</h4>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-2">
+                            <Label className="text-xs">Strategy Tag</Label>
+                            <Select
+                              value={journalData.strategyTag}
+                              onValueChange={(value) => setJournalData({ ...journalData, strategyTag: value })}
+                            >
+                              <SelectTrigger className="text-xs h-8">
+                                <SelectValue placeholder="Select..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="Breakout">Breakout</SelectItem>
+                                <SelectItem value="Pullback">Pullback</SelectItem>
+                                <SelectItem value="Scalp">Scalp</SelectItem>
+                                <SelectItem value="Swing">Swing</SelectItem>
+                                <SelectItem value="Earnings Play">Earnings Play</SelectItem>
+                                <SelectItem value="Other">Other</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label className="text-xs">Emotion Tag</Label>
+                            <Select
+                              value={journalData.emotionTag}
+                              onValueChange={(value) => setJournalData({ ...journalData, emotionTag: value })}
+                            >
+                              <SelectTrigger className="text-xs h-8">
+                                <SelectValue placeholder="Select..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="Calm">😌 Calm</SelectItem>
+                                <SelectItem value="FOMO">😰 FOMO</SelectItem>
+                                <SelectItem value="Revenge">😤 Revenge</SelectItem>
+                                <SelectItem value="Boredom">🥱 Boredom</SelectItem>
+                                <SelectItem value="Confident">💪 Confident</SelectItem>
+                                <SelectItem value="Anxious">😬 Anxious</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label className="text-xs">Quick Note (Optional)</Label>
+                          <Textarea
+                            placeholder="What did you learn?"
+                            value={journalData.note}
+                            onChange={(e) => setJournalData({ ...journalData, note: e.target.value })}
+                            className="text-xs h-16 resize-none"
+                          />
+                        </div>
+
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="flex-1 text-xs"
+                            onClick={() => {
+                              setClosingPositionId(null)
+                              setJournalData({ strategyTag: '', emotionTag: '', note: '' })
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-xs"
+                            onClick={() => {
+                              // Skip journal and close
+                              alert('Position closed without journal entry')
+                              setClosingPositionId(null)
+                              setJournalData({ strategyTag: '', emotionTag: '', note: '' })
+                            }}
+                          >
+                            Skip & Close
+                          </Button>
+                          <Button
+                            size="sm"
+                            className="flex-1 text-xs bg-red-600 hover:bg-red-700"
+                            onClick={() => {
+                              // Save journal and close position
+                              alert(`Position closed with journal: ${JSON.stringify(journalData)}`)
+                              setClosingPositionId(null)
+                              setJournalData({ strategyTag: '', emotionTag: '', note: '' })
+                            }}
+                          >
+                            Close Trade
+                          </Button>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
                 {/* Gradient overlay for visual appeal */}
                 <div className={`absolute inset-0 pointer-events-none ${
                   isProfit 
-                    ? 'bg-gradient-to-r from-green-500/5 via-transparent to-transparent' 
-                    : 'bg-gradient-to-r from-red-500/5 via-transparent to-transparent'
+                    ? 'bg-linear-to-r from-green-500/5 via-transparent to-transparent' 
+                    : 'bg-linear-to-r from-red-500/5 via-transparent to-transparent'
                 }`} />
               </motion.div>
             )
           })}
-        </motion.div>
+            </motion.div>
+          </ScrollArea>
+        )}
       </CardContent>
     </Card>
   )
