@@ -1,6 +1,8 @@
-// Tailwind v4: processes @import 'tailwindcss' in globals.css
-export default {
+/** @type {import('postcss-load-config').Config} */
+const config = {
   plugins: {
     '@tailwindcss/postcss': {},
   },
 }
+
+export default config

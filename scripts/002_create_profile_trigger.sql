@@ -1,4 +1,4 @@
--- Auto-create profile on user signup
+﻿-- Auto-create profile on user signup
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql

@@ -1,45 +1,30 @@
 import Link from 'next/link'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { AlertCircle, TrendingUp } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 
 export default function AuthErrorPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/20 to-primary/5 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
-          <div className="flex justify-center mb-4">
-            <div className="h-12 w-12 rounded-xl bg-primary flex items-center justify-center">
-              <TrendingUp className="h-7 w-7 text-primary-foreground" />
-            </div>
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-600">
+            <AlertCircle className="h-6 w-6 text-white" />
           </div>
           <CardTitle className="text-2xl font-bold">Authentication Error</CardTitle>
           <CardDescription>
-            There was a problem with your authentication
+            Something went wrong during the authentication process.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex justify-center">
-            <div className="h-16 w-16 rounded-full bg-destructive/10 flex items-center justify-center">
-              <AlertCircle className="h-8 w-8 text-destructive" />
-            </div>
-          </div>
-          <p className="text-sm text-center text-muted-foreground">
-            Something went wrong during authentication. Please try again or contact support if the problem persists.
+          <p className="text-sm text-muted-foreground text-center">
+            This could be due to an expired link or an invalid authentication code.
+            Please try signing in again.
           </p>
-        </CardContent>
-        <CardFooter className="flex flex-col gap-2">
           <Button asChild className="w-full">
-            <Link href="/auth/login">
-              Try Again
-            </Link>
+            <Link href="/auth/login">Back to sign in</Link>
           </Button>
-          <Button asChild variant="outline" className="w-full">
-            <Link href="/">
-              Go Home
-            </Link>
-          </Button>
-        </CardFooter>
+        </CardContent>
       </Card>
     </div>
   )
