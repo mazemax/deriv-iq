@@ -584,6 +584,7 @@ export function AICopilot() {
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Input
+              id="ai-copilot-input"
               placeholder={placeholderTexts[placeholderIndex]}
               value={input}
               onChange={(e) => setInput(e.target.value)}

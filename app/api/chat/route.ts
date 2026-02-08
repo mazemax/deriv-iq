@@ -56,6 +56,52 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Get or create chat session
+    let sessionId: string | null = null
+    
+    // Try to find an active session (most recent)
+    const { data: existingSessions } = await supabase
+      .from('ai_chat_sessions')
+      .select('id')
+      .eq('user_id', user.id)
+      .order('last_message_at', { ascending: false })
+      .limit(1)
+    
+    if (existingSessions && existingSessions.length > 0) {
+      sessionId = existingSessions[0].id
+    } else {
+      // Create new session
+      const { data: newSession, error: sessionError } = await supabase
+        .from('ai_chat_sessions')
+        .insert({
+          user_id: user.id,
+          title: latestUserMessage.content.substring(0, 50) + '...',
+        })
+        .select('id')
+        .single()
+      
+      if (sessionError) {
+        console.error('[API] Error creating chat session:', sessionError)
+      } else {
+        sessionId = newSession.id
+      }
+    }
+
+    // Save user message to database
+    if (sessionId) {
+      const { error: userMessageError } = await supabase
+        .from('ai_chat_messages')
+        .insert({
+          session_id: sessionId,
+          role: 'user',
+          content: latestUserMessage.content,
+        })
+      
+      if (userMessageError) {
+        console.error('[API] Error saving user message:', userMessageError)
+      }
+    }
+
     // Check if OPENAI_API_KEY is configured
     if (!process.env.OPENAI_API_KEY) {
       console.error('[API] OPENAI_API_KEY is not configured')
@@ -97,6 +143,31 @@ export async function POST(request: NextRequest) {
     }
 
     response += `\n---\n\n*⚠️ Disclaimer: This analysis is for educational purposes only and does not constitute financial advice. Always do your own research and consult with a financial advisor before making investment decisions.*`
+
+    // Save assistant response to database
+    if (sessionId) {
+      const { error: assistantMessageError } = await supabase
+        .from('ai_chat_messages')
+        .insert({
+          session_id: sessionId,
+          role: 'assistant',
+          content: response,
+        })
+      
+      if (assistantMessageError) {
+        console.error('[API] Error saving assistant message:', assistantMessageError)
+      }
+
+      // Update session's last_message_at timestamp
+      const { error: updateSessionError } = await supabase
+        .from('ai_chat_sessions')
+        .update({ last_message_at: new Date().toISOString() })
+        .eq('id', sessionId)
+      
+      if (updateSessionError) {
+        console.error('[API] Error updating session timestamp:', updateSessionError)
+      }
+    }
 
     // Create a streaming response
     const readableStream = new ReadableStream({

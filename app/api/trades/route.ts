@@ -31,16 +31,18 @@ export async function POST(request: Request) {
     const { data: trade, error: tradeError } = await supabase
       .from('trades')
       .insert({
+        user_id: user.id,
         account_id: accountId,
         symbol: tradeData.symbol.toUpperCase(),
-        option_type: tradeData.type,
-        action: tradeData.action,
+        trade_type: tradeData.type.toLowerCase(), // 'call' or 'put'
+        direction: tradeData.action === 'BUY' ? 'long' : 'short',
         strike_price: strikePrice,
-        premium: premium,
+        entry_price: premium,
         expiration_date: tradeData.expirationDate,
         quantity: quantity,
-        entry_price: premium,
-        status: 'OPEN',
+        stop_loss: tradeData.stopLoss ? parseFloat(tradeData.stopLoss) : null,
+        take_profit: tradeData.takeProfit ? parseFloat(tradeData.takeProfit) : null,
+        status: 'open',
       })
       .select()
       .single()
@@ -49,14 +51,6 @@ export async function POST(request: Request) {
       console.error('[v0] Error creating trade:', tradeError)
       return NextResponse.json({ error: 'Failed to create trade' }, { status: 500 })
     }
-
-    await supabase.from('trade_history').insert({
-      account_id: accountId,
-      trade_id: trade.id,
-      action: tradeData.action,
-      price: premium,
-      quantity: quantity,
-    })
 
     return NextResponse.json({ 
       success: true, 
@@ -69,7 +63,7 @@ export async function POST(request: Request) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -77,6 +71,10 @@ export async function GET() {
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+
+    // Parse query parameters
+    const { searchParams } = new URL(request.url)
+    const statusFilter = searchParams.get('status') // e.g., "open", "closed"
 
     const { data: accounts } = await supabase
       .from('trading_accounts')
@@ -90,11 +88,19 @@ export async function GET() {
 
     const accountId = accounts[0].id
 
-    const { data: trades, error } = await supabase
+    // Build query with optional status filter
+    let query = supabase
       .from('trades')
       .select('*')
       .eq('account_id', accountId)
-      .order('created_at', { ascending: false })
+
+    // Apply status filter if provided
+    if (statusFilter) {
+      query = query.eq('status', statusFilter)
+    }
+
+    const { data: trades, error } = await query
+      .order('opened_at', { ascending: false })
       .limit(50)
 
     if (error) {
@@ -102,7 +108,34 @@ export async function GET() {
       return NextResponse.json({ error: 'Failed to fetch trades' }, { status: 500 })
     }
 
-    return NextResponse.json({ trades: trades || [] })
+    // Format trades for frontend consumption
+    const formattedTrades = trades?.map(trade => ({
+      id: trade.id,
+      symbol: trade.symbol,
+      type: trade.trade_type, // 'call', 'put', 'stock', 'future'
+      direction: trade.direction, // 'long', 'short'
+      strikePrice: trade.strike_price,
+      premium: trade.entry_price,
+      quantity: parseFloat(trade.quantity),
+      entryPrice: parseFloat(trade.entry_price),
+      exitPrice: trade.exit_price ? parseFloat(trade.exit_price) : null,
+      stopLoss: trade.stop_loss ? parseFloat(trade.stop_loss) : null,
+      takeProfit: trade.take_profit ? parseFloat(trade.take_profit) : null,
+      expirationDate: trade.expiration_date,
+      status: trade.status,
+      realizedPnL: trade.realized_pnl ? parseFloat(trade.realized_pnl) : null,
+      unrealizedPnL: trade.unrealized_pnl ? parseFloat(trade.unrealized_pnl) : null,
+      tags: Array.isArray(trade.tags) ? trade.tags : [],
+      notes: trade.notes,
+      openedAt: trade.opened_at,
+      closedAt: trade.closed_at
+    })) || []
+
+    return NextResponse.json({ 
+      success: true,
+      trades: formattedTrades,
+      count: formattedTrades.length 
+    })
   } catch (error) {
     console.error('[v0] Trade API error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

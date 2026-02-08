@@ -28,6 +28,8 @@ export default function DashboardPage() {
     totalReturnPercent: 5.68,
     openPositions: 12,
   })
+  const [portfolioData, setPortfolioData] = useState<any>(null)
+  const [unreadAlertsCount, setUnreadAlertsCount] = useState(0)
 
   useEffect(() => {
     async function loadUser() {
@@ -42,34 +44,40 @@ export default function DashboardPage() {
 
       // Fetch user profile
       const { data: profile } = await supabase
-        .from('user_profiles')
-        .select('*')
+        .from('profiles')
+        .select('display_name, first_name, last_name, email')
         .eq('id', currentUser.id)
         .single()
 
-      // Fetch portfolio metrics
-      const { data: accounts } = await supabase
-        .from('trading_accounts')
-        .select('*')
-        .eq('user_id', currentUser.id)
+      // Fetch portfolio data from API
+      try {
+        const response = await fetch('/api/portfolio')
+        const data = await response.json()
 
-      const defaultAccount = accounts?.[0]
-
-      if (defaultAccount) {
-        setMetrics({
-          totalValue: defaultAccount.balance || 100000,
-          cashBalance: defaultAccount.balance || 100000,
-          todayChange: 1234.56,
-          todayChangePercent: 1.23,
-          totalReturn: 5678.90,
-          totalReturnPercent: 5.68,
-          openPositions: 12,
-        })
+        if (data.success && data.hasAccount) {
+          setMetrics(data.metrics)
+          setPortfolioData(data)
+        }
+      } catch (error) {
+        console.error('Error fetching portfolio:', error)
       }
 
-      const name = profile
-        ? `${profile.first_name} ${profile.last_name}`
-        : currentUser.email?.split('@')[0] || 'Trader'
+      // Fetch unread alerts count
+      const { count } = await supabase
+        .from('market_alerts')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', currentUser.id)
+        .is('triggered_at', null)
+        .eq('is_active', true)
+
+      setUnreadAlertsCount(count || 0)
+
+      const name = profile?.display_name 
+        || (profile?.first_name && profile?.last_name 
+          ? `${profile.first_name} ${profile.last_name}` 
+          : null)
+        || currentUser.email?.split('@')[0] 
+        || 'Trader'
       
       setUserName(name)
     }
@@ -90,19 +98,31 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader userName={userName} unreadAlerts={3} />
+      <DashboardHeader userName={userName} unreadAlerts={unreadAlertsCount} />
       
       <main className="container px-4 py-6 space-y-6">
         {/* Welcome Banner */}
-        <WelcomeBanner userName={userName} />
+        <WelcomeBanner 
+          userName={userName} 
+          dailyStats={portfolioData?.dailyStats}
+          riskMetrics={portfolioData?.riskMetrics}
+        />
 
         {/* Portfolio Summary */}
-        <PortfolioSummary metrics={metrics} />
+        <PortfolioSummary 
+          metrics={metrics} 
+          riskMetrics={portfolioData?.riskMetrics ? {
+            dailyRiskUsed: portfolioData.riskMetrics.dailyRiskUsed,
+            dailyRiskLimit: portfolioData.riskMetrics.dailyRiskLimit,
+            tradesCount: portfolioData.dailyStats?.tradesCount || 0,
+            lossesCount: portfolioData.dailyStats?.losses || 0
+          } : undefined}
+        />
 
         {/* Main 3-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left Column - AI Copilot */}
-          <div className="lg:col-span-1 space-y-6">
+          <div id="ai-copilot-section" className="lg:col-span-1 space-y-6">
             <div className="h-[600px]">
               <AICopilot />
             </div>
@@ -120,7 +140,7 @@ export default function DashboardPage() {
           {/* Right Column - Trade Entry & News */}
           <div className="lg:col-span-1 space-y-6">
             <div className="h-[450px]">
-              <TradeEntry />
+              <TradeEntry accountBalance={portfolioData?.account?.balance} />
             </div>
             <div className="h-[450px]">
               <NewsFeed />

@@ -3,136 +3,78 @@
 import { motion } from 'framer-motion'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Brain } from 'lucide-react'
-import { useCountUp } from './animated-counter'
-import { useState } from 'react'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { Brain, TrendingUp, TrendingDown, Clock, Shield, Target } from 'lucide-react'
+import { AnimatedCounter } from './animated-counter'
+import { useState, useEffect } from 'react'
 
-interface BehavioralInsight {
-  category: string
-  score: number
-  status: 'excellent' | 'good' | 'needs-improvement'
-  recommendation: string
+interface JournalAnalytic {
+  id: string
+  title: string
+  value: string
+  emoji: string
 }
 
-const MOCK_INSIGHTS: BehavioralInsight[] = [
-  {
-    category: 'Risk Management',
-    score: 85,
-    status: 'excellent',
-    recommendation: 'You consistently follow position sizing rules. Keep maintaining discipline.',
-  },
-  {
-    category: 'Emotional Control',
-    score: 72,
-    status: 'good',
-    recommendation: 'Good progress. Consider taking breaks after consecutive losses.',
-  },
-  {
-    category: 'Trade Planning',
-    score: 65,
-    status: 'needs-improvement',
-    recommendation: 'Set clear entry and exit points before entering trades.',
-  },
-  {
-    category: 'Portfolio Diversification',
-    score: 78,
-    status: 'good',
-    recommendation: 'Diversification is solid. Consider adding more sectors.',
-  },
-]
-
-const ACHIEVEMENTS = [
-  { title: '5-Trade Streak', emoji: '🔥', unlocked: true },
-  { title: 'Risk Master', emoji: '🛡️', unlocked: true },
-  { title: 'Market Analyst', emoji: '📊', unlocked: false },
-]
-
-interface CircularProgressProps {
-  score: number
-  status: BehavioralInsight['status']
-  size?: number
+interface Achievement {
+  id: string
+  title: string
+  unlocked: boolean
+  emoji: string
 }
 
-function CircularProgress({ score, status, size = 80 }: CircularProgressProps) {
-  const animatedScore = useCountUp(score, 1.5)
-  const circumference = 2 * Math.PI * 28
-  const offset = circumference - (animatedScore / 100) * circumference
-
-  const getColor = () => {
-    switch (status) {
-      case 'excellent': return 'text-green-500'
-      case 'good': return 'text-blue-500'
-      case 'needs-improvement': return 'text-yellow-500'
-    }
-  }
-
-  const getStrokeColor = () => {
-    switch (status) {
-      case 'excellent': return 'rgb(34, 197, 94)'
-      case 'good': return 'rgb(59, 130, 246)'
-      case 'needs-improvement': return 'rgb(234, 179, 8)'
-    }
-  }
-
-  return (
-    <div className="relative" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="transform -rotate-90">
-        {/* Background circle */}
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={28}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="8"
-          className="text-muted opacity-20"
-        />
-        {/* Animated progress circle */}
-        <motion.circle
-          cx={size / 2}
-          cy={size / 2}
-          r={28}
-          fill="none"
-          stroke={getStrokeColor()}
-          strokeWidth="8"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
-          animate={{ strokeDashoffset: offset }}
-          transition={{ duration: 1.5, ease: 'easeOut' }}
-        />
-      </svg>
-      <div className={`absolute inset-0 flex items-center justify-center ${getColor()} font-bold text-lg`}>
-        {animatedScore}
-      </div>
-    </div>
-  )
+interface SessionStats {
+  tradesCount: number
+  winRate: number
+  totalPnL: number
+  avgRisk: number
 }
 
 export function BehavioralInsights() {
-  const [expandedIndex, setExpandedIndex] = useState<number | null>(null)
+  const [analytics, setAnalytics] = useState<JournalAnalytic[]>([])
+  const [achievements, setAchievements] = useState<Achievement[]>([])
+  const [sessionStats, setSessionStats] = useState<SessionStats | null>(null)
+  const [narrative, setNarrative] = useState('')
+  const [isLoading, setIsLoading] = useState(true)
 
-  const getStatusEmoji = (status: BehavioralInsight['status']) => {
-    switch (status) {
-      case 'excellent': return '🏆'
-      case 'good': return '✅'
-      case 'needs-improvement': return '⚠️'
+  useEffect(() => {
+    const fetchInsights = async () => {
+      try {
+        const response = await fetch('/api/behavioral-insights')
+        const data = await response.json()
+
+        if (data.success) {
+          setAnalytics(data.analytics || [])
+          setAchievements(data.achievements || [])
+          setSessionStats(data.sessionStats)
+          setNarrative(data.narrative || '')
+        }
+        setIsLoading(false)
+      } catch (error) {
+        console.error('Error fetching behavioral insights:', error)
+        setIsLoading(false)
+      }
     }
-  }
+
+    fetchInsights()
+
+    // Refresh every 5 minutes
+    const interval = setInterval(fetchInsights, 5 * 60 * 1000)
+    return () => clearInterval(interval)
+  }, [])
 
   const container = {
     hidden: { opacity: 0 },
     show: {
       opacity: 1,
       transition: {
-        staggerChildren: 0.15,
+        staggerChildren: 0.1,
       },
     },
   }
 
   const item = {
-    hidden: { opacity: 0, x: -20 },
-    show: { opacity: 1, x: 0 },
+    hidden: { opacity: 0, y: 10 },
+    show: { opacity: 1, y: 0 },
   }
 
   return (
@@ -147,87 +89,128 @@ export function BehavioralInsights() {
             <Brain className="h-5 w-5 text-primary" />
           </motion.div>
           <div>
-            <CardTitle className="text-lg">Behavioral Insights 🧠</CardTitle>
-            <CardDescription className="text-xs">AI-powered trading psychology analysis</CardDescription>
+            <CardTitle className="text-lg">Trading Journal Insights 📊</CardTitle>
+            <CardDescription className="text-xs">AI-powered pattern analysis</CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* Achievement badges */}
-        <div className="flex flex-wrap gap-2">
-          {ACHIEVEMENTS.map((achievement, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, scale: 0 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: index * 0.1, type: 'spring' }}
-            >
-              <Badge
-                variant={achievement.unlocked ? 'default' : 'outline'}
-                className={`${achievement.unlocked ? 'animate-bounce-in' : 'opacity-50'}`}
+        {isLoading ? (
+          <div className="text-center py-8 text-muted-foreground text-sm">
+            Loading insights...
+          </div>
+        ) : (
+          <ScrollArea className="max-h-[600px]">
+            <div className="space-y-6 pr-4">
+            {/* Today's Session Summary */}
+            {sessionStats && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="p-4 bg-primary/5 border border-primary/20 rounded-lg space-y-3"
               >
-                <span className="mr-1">{achievement.emoji}</span>
-                {achievement.title}
-              </Badge>
-            </motion.div>
-          ))}
-        </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xl">📈</span>
+                  <h3 className="text-sm font-semibold">Today's Session</h3>
+                </div>
 
-        <motion.div
-          variants={container}
-          initial="hidden"
-          animate="show"
-          className="space-y-6"
-        >
-          {MOCK_INSIGHTS.map((insight, index) => (
-            <motion.div
-              key={index}
-              variants={item}
-              className="space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <CircularProgress score={insight.score} status={insight.status} />
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium">{insight.category}</span>
-                      <span className="text-xl">{getStatusEmoji(insight.status)}</span>
+                <div className="grid grid-cols-4 gap-3">
+                  <div className="text-center">
+                    <div className="text-lg font-bold">
+                      <AnimatedCounter value={sessionStats.tradesCount} decimals={0} />
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {insight.status === 'excellent' && 'Excellent performance'}
-                      {insight.status === 'good' && 'Good progress'}
-                      {insight.status === 'needs-improvement' && 'Needs attention'}
-                    </p>
+                    <div className="text-xs text-muted-foreground">Trades</div>
+                  </div>
+                  <div className="text-center">
+                    <div className={`text-lg font-bold ${sessionStats.winRate >= 50 ? 'text-green-500' : 'text-red-500'}`}>
+                      <AnimatedCounter value={sessionStats.winRate} decimals={0} suffix="%" />
+                    </div>
+                    <div className="text-xs text-muted-foreground">Win Rate</div>
+                  </div>
+                  <div className="text-center">
+                    <div className={`text-lg font-bold ${sessionStats.totalPnL >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                      {sessionStats.totalPnL >= 0 ? '+' : ''}<AnimatedCounter value={sessionStats.totalPnL} decimals={0} prefix="$" />
+                    </div>
+                    <div className="text-xs text-muted-foreground">Total P&L</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg font-bold">
+                      <AnimatedCounter value={sessionStats.avgRisk} decimals={1} suffix="%" />
+                    </div>
+                    <div className="text-xs text-muted-foreground">Avg Risk</div>
                   </div>
                 </div>
-                <motion.button
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.9 }}
-                  onClick={() => setExpandedIndex(expandedIndex === index ? null : index)}
-                  className="text-primary hover:text-primary/80 text-sm"
-                >
-                  {expandedIndex === index ? '▼' : '▶'}
-                </motion.button>
-              </div>
 
-              <motion.div
-                initial={false}
-                animate={{
-                  height: expandedIndex === index ? 'auto' : 0,
-                  opacity: expandedIndex === index ? 1 : 0,
-                }}
-                transition={{ duration: 0.3 }}
-                className="overflow-hidden"
-              >
-                <div className="p-3 bg-muted/50 rounded-lg">
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    💡 <span className="font-medium">Tip:</span> {insight.recommendation}
+                <div className="pt-3 border-t border-primary/10">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    <strong className="text-foreground">AI Insight:</strong> {narrative}
                   </p>
                 </div>
               </motion.div>
+            )}
+
+            {/* Achievement badges */}
+            {achievements.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {achievements.map((achievement, index) => (
+                  <motion.div
+                    key={achievement.id}
+                    initial={{ opacity: 0, scale: 0 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: index * 0.1, type: 'spring' }}
+                  >
+                    <Badge
+                      variant={achievement.unlocked ? 'default' : 'outline'}
+                      className={`${achievement.unlocked ? 'animate-bounce-in' : 'opacity-50'}`}
+                    >
+                      <span className="mr-1">{achievement.emoji}</span>
+                      {achievement.title}
+                    </Badge>
+                  </motion.div>
+                ))}
+              </div>
+            )}
+
+            {/* Pattern Detection Cards */}
+            {analytics.length > 0 && (
+              <motion.div
+          variants={container}
+          initial="hidden"
+          animate="show"
+          className="space-y-3"
+        >
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <Brain className="h-4 w-4 text-primary" />
+            Pattern Detection
+          </h3>
+
+          {analytics.map((analytic, index) => (
+            <motion.div
+              key={analytic.id}
+              variants={item}
+              whileHover={{ scale: 1.02, x: 4 }}
+              className="p-3 rounded-lg border border-primary/20 bg-primary/5 transition-all cursor-pointer"
+            >
+              <div className="flex items-start gap-3">
+                <div className="h-8 w-8 rounded-full flex items-center justify-center shrink-0 bg-primary/10">
+                  <span className="text-xl">{analytic.emoji}</span>
+                </div>
+                <div className="flex-1 space-y-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-medium text-muted-foreground">{analytic.title}</div>
+                      <div className="text-sm font-bold">{analytic.value}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </motion.div>
           ))}
         </motion.div>
+        )}
+            </div>
+          </ScrollArea>
+        )}
       </CardContent>
     </Card>
   )
