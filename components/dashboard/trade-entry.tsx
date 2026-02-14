@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -47,13 +47,12 @@ function ChecklistItem({ question, tooltip, isRedFlag, index }: ChecklistItemPro
           size="sm"
           variant={answer === 'yes' ? 'default' : 'outline'}
           onClick={() => setAnswer('yes')}
-          className={`flex-1 ${
-            isRedFlag && answer === 'yes' 
-              ? 'border-yellow-500 bg-yellow-500/10 hover:bg-yellow-500/20' 
-              : answer === 'yes'
+          className={`flex-1 ${isRedFlag && answer === 'yes'
+            ? 'border-yellow-500 bg-yellow-500/10 hover:bg-yellow-500/20'
+            : answer === 'yes'
               ? 'bg-green-600 hover:bg-green-700'
               : ''
-          }`}
+            }`}
         >
           {answer === 'yes' && '✓ '}Yes
         </Button>
@@ -62,13 +61,12 @@ function ChecklistItem({ question, tooltip, isRedFlag, index }: ChecklistItemPro
           size="sm"
           variant={answer === 'no' ? 'default' : 'outline'}
           onClick={() => setAnswer('no')}
-          className={`flex-1 ${
-            !isRedFlag && answer === 'no'
-              ? 'border-yellow-500 bg-yellow-500/10 hover:bg-yellow-500/20'
-              : isRedFlag && answer === 'no'
+          className={`flex-1 ${!isRedFlag && answer === 'no'
+            ? 'border-yellow-500 bg-yellow-500/10 hover:bg-yellow-500/20'
+            : isRedFlag && answer === 'no'
               ? 'bg-green-600 hover:bg-green-700'
               : ''
-          }`}
+            }`}
         >
           {answer === 'no' && '✓ '}No
         </Button>
@@ -106,9 +104,9 @@ function ChecklistItem({ question, tooltip, isRedFlag, index }: ChecklistItemPro
   )
 }
 
-export function TradeEntry({ accountBalance: propAccountBalance }: { accountBalance?: number }) {
+export function TradeEntry({ accountBalance: propAccountBalance, initialSymbol }: { accountBalance?: number, initialSymbol?: string }) {
   const [formData, setFormData] = useState({
-    symbol: '',
+    symbol: initialSymbol || '',
     type: 'CALL',
     action: 'BUY',
     strikePrice: '',
@@ -126,7 +124,14 @@ export function TradeEntry({ accountBalance: propAccountBalance }: { accountBala
   const [riskMode, setRiskMode] = useState<'manual' | 'risk-based'>('manual')
   const [riskPercent, setRiskPercent] = useState('1.0')
   const [showRiskPanel, setShowRiskPanel] = useState(false)
-  
+
+  // Update symbol when prop changes
+  useEffect(() => {
+    if (initialSymbol) {
+      setFormData(prev => ({ ...prev, symbol: initialSymbol }))
+    }
+  }, [initialSymbol])
+
   // Use provided account balance or default to 0
   const accountBalance = propAccountBalance || 0
 
@@ -135,28 +140,28 @@ export function TradeEntry({ accountBalance: propAccountBalance }: { accountBala
     const quantity = parseInt(formData.quantity) || 0
     return premium * quantity * 100
   }
-  
+
   const calculateRiskBasedQuantity = () => {
     const riskAmount = accountBalance * (parseFloat(riskPercent) / 100)
     const stopLoss = parseFloat(formData.stopLoss) || 0
     const strikePrice = parseFloat(formData.strikePrice) || 0
     const premium = parseFloat(formData.premium) || 0
-    
+
     if (!stopLoss || !strikePrice || !premium) return 0
-    
+
     // Risk per contract (in dollars)
     const riskPerContract = Math.abs(strikePrice - stopLoss) * 100 + (premium * 100)
-    
+
     if (riskPerContract === 0) return 0
-    
+
     return Math.floor(riskAmount / riskPerContract)
   }
-  
+
   const calculateRiskPercent = () => {
     const maxRisk = calculateMaxRisk()
     return (maxRisk / accountBalance) * 100
   }
-  
+
   const getRiskLevel = () => {
     const riskPct = calculateRiskPercent()
     if (riskPct > 5) return 'high'
@@ -475,10 +480,17 @@ export function TradeEntry({ accountBalance: propAccountBalance }: { accountBala
                     initial={false}
                     className="border rounded-lg overflow-hidden"
                   >
-                    <button
-                      type="button"
+                    <div
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setShowRiskPanel(!showRiskPanel)}
-                      className="w-full p-3 flex items-center justify-between bg-primary/5 hover:bg-primary/10 transition-colors"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          setShowRiskPanel(!showRiskPanel)
+                        }
+                      }}
+                      className="w-full p-3 flex items-center justify-between bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer select-none"
                     >
                       <div className="flex items-center gap-2">
                         <Calculator className="h-4 w-4 text-primary" />
@@ -486,8 +498,8 @@ export function TradeEntry({ accountBalance: propAccountBalance }: { accountBala
                         <TooltipInfo content="Calculate position size based on how much you want to risk per trade" />
                       </div>
                       {showRiskPanel ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                    </button>
-                    
+                    </div>
+
                     <AnimatePresence>
                       {showRiskPanel && (
                         <motion.div
@@ -630,8 +642,8 @@ export function TradeEntry({ accountBalance: propAccountBalance }: { accountBala
                                       <span className="font-bold">{riskPercent}%</span>
                                     </div>
                                     <div className="mt-2 p-2 bg-background/50 rounded text-xs leading-relaxed">
-                                      <strong>Formula:</strong> Risking {riskPercent}% = ${(accountBalance * (parseFloat(riskPercent) / 100)).toFixed(2)}. 
-                                      Each contract risks ${(Math.abs(parseFloat(formData.strikePrice) - parseFloat(formData.stopLoss)) * 100 + parseFloat(formData.premium) * 100).toFixed(2)} at your stop. 
+                                      <strong>Formula:</strong> Risking {riskPercent}% = ${(accountBalance * (parseFloat(riskPercent) / 100)).toFixed(2)}.
+                                      Each contract risks ${(Math.abs(parseFloat(formData.strikePrice) - parseFloat(formData.stopLoss)) * 100 + parseFloat(formData.premium) * 100).toFixed(2)} at your stop.
                                       Quantity = ${(accountBalance * (parseFloat(riskPercent) / 100)).toFixed(2)} ÷ ${(Math.abs(parseFloat(formData.strikePrice) - parseFloat(formData.stopLoss)) * 100 + parseFloat(formData.premium) * 100).toFixed(2)} = {calculateRiskBasedQuantity()} contracts.
                                     </div>
                                   </motion.div>

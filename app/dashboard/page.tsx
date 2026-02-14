@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { redirect } from 'next/navigation'
+import { redirect, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { DashboardHeader } from '@/components/dashboard/dashboard-header'
 import { WelcomeBanner } from '@/components/dashboard/welcome-banner'
@@ -15,7 +15,9 @@ import { PositionsList } from '@/components/dashboard/positions-list'
 import { PortfolioMetrics } from '@/types/trading'
 import type { User } from '@supabase/supabase-js'
 
-export default function DashboardPage() {
+import { Suspense } from 'react'
+
+function DashboardContent() {
   const supabase = createClient()
   const [user, setUser] = useState<User | null>(null)
   const [userName, setUserName] = useState('Trader')
@@ -31,10 +33,13 @@ export default function DashboardPage() {
   const [portfolioData, setPortfolioData] = useState<any>(null)
   const [unreadAlertsCount, setUnreadAlertsCount] = useState(0)
 
+  const searchParams = useSearchParams()
+  const symbol = searchParams.get('symbol') || undefined
+
   useEffect(() => {
     async function loadUser() {
       const { data: { user: currentUser } } = await supabase.auth.getUser()
-      
+
       if (!currentUser) {
         window.location.href = '/auth/login'
         return
@@ -72,13 +77,13 @@ export default function DashboardPage() {
 
       setUnreadAlertsCount(count || 0)
 
-      const name = profile?.display_name 
-        || (profile?.first_name && profile?.last_name 
-          ? `${profile.first_name} ${profile.last_name}` 
+      const name = profile?.display_name
+        || (profile?.first_name && profile?.last_name
+          ? `${profile.first_name} ${profile.last_name}`
           : null)
-        || currentUser.email?.split('@')[0] 
+        || currentUser.email?.split('@')[0]
         || 'Trader'
-      
+
       setUserName(name)
     }
 
@@ -99,18 +104,18 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader userName={userName} unreadAlerts={unreadAlertsCount} />
-      
+
       <main className="container px-4 py-6 space-y-6">
         {/* Welcome Banner */}
-        <WelcomeBanner 
-          userName={userName} 
+        <WelcomeBanner
+          userName={userName}
           dailyStats={portfolioData?.dailyStats}
           riskMetrics={portfolioData?.riskMetrics}
         />
 
         {/* Portfolio Summary */}
-        <PortfolioSummary 
-          metrics={metrics} 
+        <PortfolioSummary
+          metrics={metrics}
           riskMetrics={portfolioData?.riskMetrics ? {
             dailyRiskUsed: portfolioData.riskMetrics.dailyRiskUsed,
             dailyRiskLimit: portfolioData.riskMetrics.dailyRiskLimit,
@@ -140,7 +145,10 @@ export default function DashboardPage() {
           {/* Right Column - Trade Entry & News */}
           <div className="lg:col-span-1 space-y-6">
             <div className="h-[450px]">
-              <TradeEntry accountBalance={portfolioData?.account?.balance} />
+              <TradeEntry
+                accountBalance={portfolioData?.account?.balance}
+                initialSymbol={symbol}
+              />
             </div>
             <div className="h-[450px]">
               <NewsFeed />
@@ -149,5 +157,20 @@ export default function DashboardPage() {
         </div>
       </main>
     </div>
+  )
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Loading Dashboard...</p>
+        </div>
+      </div>
+    }>
+      <DashboardContent />
+    </Suspense>
   )
 }

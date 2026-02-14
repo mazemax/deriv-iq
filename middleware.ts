@@ -51,7 +51,7 @@ export async function middleware(request: NextRequest) {
     !user &&
     (request.nextUrl.pathname.startsWith('/dashboard') ||
       request.nextUrl.pathname.startsWith('/info') ||
-      request.nextUrl.pathname.startsWith('/api/'))
+      (request.nextUrl.pathname.startsWith('/api/') && !request.nextUrl.pathname.startsWith('/api/briefs')))
   ) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth/login'
