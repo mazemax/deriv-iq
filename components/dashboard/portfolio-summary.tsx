@@ -6,6 +6,7 @@ import { TrendingUp, TrendingDown, DollarSign, Activity, Shield } from 'lucide-r
 import { PortfolioMetrics } from '@/types/trading'
 import { AnimatedCounter } from './animated-counter'
 import { TooltipInfo } from './tooltip-info'
+import { BorderBeam } from '@/components/magicui/border-beam'
 
 interface PortfolioSummaryProps {
   metrics: PortfolioMetrics
@@ -60,7 +61,7 @@ export function PortfolioSummary({ metrics, riskMetrics }: PortfolioSummaryProps
     >
       {/* Total Value Card */}
       <motion.div variants={item}>
-        <Card className="relative overflow-hidden hover:shadow-lg transition-shadow group">
+        <Card className="relative overflow-hidden hover:shadow-lg hover:shadow-primary/5 transition-shadow group glass-panel">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <div className="flex items-center gap-2">
               <CardTitle className="text-sm font-medium">Total Value</CardTitle>
@@ -85,9 +86,10 @@ export function PortfolioSummary({ metrics, riskMetrics }: PortfolioSummaryProps
 
       {/* Today's Change Card */}
       <motion.div variants={item}>
-        <Card className={`relative overflow-hidden hover:shadow-lg transition-shadow group ${
+        <Card className={`relative overflow-hidden hover:shadow-lg hover:shadow-primary/5 transition-shadow group glass-panel ${
           isPositive ? 'animate-pulse-glow' : ''
         }`}>
+          {isPositive && <BorderBeam />}
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <div className="flex items-center gap-2">
               <CardTitle className="text-sm font-medium">Today's Change</CardTitle>
@@ -127,7 +129,7 @@ export function PortfolioSummary({ metrics, riskMetrics }: PortfolioSummaryProps
 
       {/* Total Return Card */}
       <motion.div variants={item}>
-        <Card className="relative overflow-hidden hover:shadow-lg transition-shadow group">
+        <Card className="relative overflow-hidden hover:shadow-lg hover:shadow-primary/5 transition-shadow group glass-panel">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <div className="flex items-center gap-2">
               <CardTitle className="text-sm font-medium">Total Return</CardTitle>
@@ -156,7 +158,7 @@ export function PortfolioSummary({ metrics, riskMetrics }: PortfolioSummaryProps
 
       {/* Daily Risk Budget Card */}
       <motion.div variants={item}>
-        <Card className="relative overflow-hidden hover:shadow-lg transition-shadow group">
+        <Card className="relative overflow-hidden hover:shadow-lg hover:shadow-primary/5 transition-shadow group glass-panel">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <div className="flex items-center gap-2">
               <CardTitle className="text-sm font-medium">Daily Risk Budget</CardTitle>

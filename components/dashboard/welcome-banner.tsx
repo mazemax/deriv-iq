@@ -1,10 +1,18 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { X, TrendingUp, Brain, Target, Shield, TrendingDown } from 'lucide-react'
+import { SparklesText } from '@/components/magicui/sparkles-text'
+import { MagicCard } from '@/components/magicui/magic-card'
+import dynamic from 'next/dynamic'
+
+const SplineScene = dynamic(() => import('@/components/info/spline-scene').then(mod => mod.SplineScene), {
+  ssr: false,
+  loading: () => null,
+})
 
 interface WelcomeBannerProps {
   userName: string
@@ -133,7 +141,7 @@ export function WelcomeBanner({ userName, dailyStats, riskMetrics }: WelcomeBann
           transition={{ duration: 0.5 }}
           className="relative"
         >
-          <Card className="relative overflow-hidden border-2 border-primary/20 bg-linear-to-br from-primary/5 via-background to-secondary/5">
+          <Card className="relative overflow-hidden border-2 border-primary/20 bg-linear-to-br from-primary/5 via-background to-secondary/5 glass-panel">
             {/* Floating emojis background */}
             <div className="absolute inset-0 pointer-events-none overflow-hidden">
               {floatingEmojis.map((emoji, index) => (
@@ -160,17 +168,23 @@ export function WelcomeBanner({ userName, dailyStats, riskMetrics }: WelcomeBann
               ))}
             </div>
 
+            {/* Spline 3D decorative accent - hidden on mobile */}
+            <div className="absolute right-0 top-0 h-full w-1/3 pointer-events-none opacity-20 hidden lg:block overflow-hidden">
+              <Suspense fallback={null}>
+                <SplineScene
+                  scene="https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode"
+                  className="w-full h-full"
+                />
+              </Suspense>
+            </div>
+
             <CardContent className="p-6 relative z-10">
               <div className="flex items-start justify-between mb-4">
                 <div>
-                  <motion.h2
-                    className="text-2xl font-bold bg-linear-to-r from-primary via-secondary to-accent bg-clip-text text-transparent animate-gradient"
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.2 }}
-                  >
-                    {greeting}, {userName}! 👋
-                  </motion.h2>
+                  <SparklesText
+                    text={`${greeting}, ${userName}! 👋`}
+                    className="text-2xl font-bold"
+                  />
                   <motion.p
                     className="text-muted-foreground mt-1"
                     initial={{ opacity: 0 }}
@@ -203,8 +217,9 @@ export function WelcomeBanner({ userName, dailyStats, riskMetrics }: WelcomeBann
                     whileHover={{ scale: 1.05, y: -5 }}
                     className="relative"
                   >
+                    <MagicCard className="p-0">
                     <div
-                      className={`p-4 rounded-lg bg-card border border-border hover:border-primary/50 transition-all cursor-pointer group ${
+                      className={`p-4 rounded-lg bg-card/60 border border-border hover:border-primary/50 transition-all cursor-pointer group ${
                         isReturningUser && 'bgColor' in step ? step.bgColor : ''
                       }`}
                       onClick={!isReturningUser && step.title === 'Chat with AI' ? scrollToAICopilot : undefined}
@@ -237,6 +252,7 @@ export function WelcomeBanner({ userName, dailyStats, riskMetrics }: WelcomeBann
                       </div>
                       <div className="absolute inset-0 rounded-lg bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
                     </div>
+                    </MagicCard>
                   </motion.div>
                 ))}
               </div>

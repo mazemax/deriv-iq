@@ -8,6 +8,9 @@ import { Newspaper, ExternalLink, MessageSquare } from 'lucide-react'
 import { NewsItem } from '@/types/trading'
 import { Button } from '@/components/ui/button'
 import { useState, useEffect } from 'react'
+import dynamic from 'next/dynamic'
+
+const Lottie = dynamic(() => import('lottie-react'), { ssr: false })
 
 export function NewsFeed() {
   const [news, setNews] = useState<NewsItem[]>([])
@@ -116,7 +119,7 @@ export function NewsFeed() {
   }
 
   return (
-    <Card className="h-full flex flex-col">
+    <Card className="h-full flex flex-col glass-panel">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -284,9 +287,17 @@ export function NewsFeed() {
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="text-center py-8 text-muted-foreground text-sm"
+                  className="text-center py-8"
                 >
-                  No news items match this filter
+                  <div className="mx-auto w-24 h-24 mb-3">
+                    <Lottie
+                      animationData={require('@/public/lottie/empty-state.json')}
+                      loop
+                      autoplay
+                      style={{ width: 96, height: 96 }}
+                    />
+                  </div>
+                  <p className="text-sm text-muted-foreground">No news items match this filter</p>
                 </motion.div>
               )}
             </motion.div>

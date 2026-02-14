@@ -151,6 +151,26 @@
   }
 }
 
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 oklch(from var(--primary) l c h / 0);
+  }
+  50% {
+    box-shadow: 0 0 12px 2px oklch(from var(--primary) l c h / 0.3);
+  }
+}
+
+@keyframes slide-up-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes float {
   0%, 100% {
     transform: translateY(0) rotate(0deg);
@@ -356,6 +376,47 @@
   animation: meteor 5s linear infinite;
 }
 
+/* Dashboard Polish Animations */
+@keyframes slide-up-fade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes content-reveal {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes freshness-pulse {
+  0%, 100% { border-color: var(--primary); opacity: 0.2; }
+  50% { border-color: var(--primary); opacity: 0.6; }
+}
+
+.animate-slide-up-fade {
+  animation: slide-up-fade 0.18s cubic-bezier(0.22,1,0.36,1) both;
+}
+
+.animate-content-reveal {
+  animation: content-reveal 0.28s cubic-bezier(0.22,1,0.36,1) both;
+}
+
+.animate-freshness-pulse {
+  animation: freshness-pulse 2s ease-in-out infinite;
+}
+
+/* Glassmorphism panel utility */
+.glass-panel {
+  background: color-mix(in oklch, var(--card), transparent 40%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+@supports not (backdrop-filter: blur(8px)) {
+  .glass-panel {
+    background: color-mix(in oklch, var(--card), transparent 5%);
+  }
+}
+
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
   .animate-meteor,
@@ -368,7 +429,10 @@
   .animate-glow-input,
   .animate-glow-pulse,
   .animate-gradient-rotate,
-  .animate-bounce-in {
+  .animate-bounce-in,
+  .animate-slide-up-fade,
+  .animate-content-reveal,
+  .animate-freshness-pulse {
     animation: none !important;
   }
 }
@@ -410,6 +474,20 @@
   background: rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.glass-panel {
+  background: oklch(from var(--card) l c h / 0.6);
+  backdrop-filter: blur(8px);
+  border: 1px solid oklch(from var(--border) l c h / 0.5);
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+.animate-slide-up-fade {
+  animation: slide-up-fade 0.3s ease-out;
 }
 
 /* Custom scrollbar */
