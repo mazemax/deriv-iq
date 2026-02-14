@@ -12,7 +12,7 @@ import { FadeIn } from '@/components/landing/motion'
 const SPLINE_SCENE_URL = 'https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode'
 
 const stats = [
-  { icon: BarChart3, value: 1200, suffix: '+', label: 'Generated', delay: 0 },
+  { icon: BarChart3, value: 50000, suffix: '+', label: 'Insights', delay: 0 },
   { icon: Zap, value: 5, suffix: '', label: 'Visual Types', delay: 0.1 },
   { icon: Clock, value: 30, suffix: 's', prefix: '<', label: 'Avg Time', delay: 0.2 },
   { icon: ShieldCheck, value: 100, suffix: '%', label: 'Explanatory', delay: 0.3 },

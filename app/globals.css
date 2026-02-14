@@ -607,3 +607,33 @@ html {
   font-weight: 600;
 }
 
+/* Hide scrollbar utility - for tab bars etc */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tablet-specific refinements */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .glass-panel {
+    backdrop-filter: blur(6px);
+  }
+}
+
+/* Mobile-specific touch optimizations */
+@media (max-width: 639px) {
+  .glass-panel {
+    backdrop-filter: blur(4px);
+  }
+
+  /* Larger touch targets on mobile */
+  [role="tab"] {
+    min-height: 40px;
+    padding-left: 0.625rem;
+    padding-right: 0.625rem;
+  }
+}
+
