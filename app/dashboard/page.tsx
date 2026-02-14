@@ -60,6 +60,7 @@ function DashboardContent() {
   })
   const [portfolioData, setPortfolioData] = useState<any>(null)
   const [unreadAlertsCount, setUnreadAlertsCount] = useState(0)
+  const [chatInitialPrompt, setChatInitialPrompt] = useState<string | null>(null)
   
   // Three-panel layout state
   const [activeTab, setActiveTab] = useState<TabId>(() => {
@@ -148,10 +149,13 @@ function DashboardContent() {
     setUserName(name)
   }
 
-  const handleAskAbout = useCallback((symbol: string) => {
+  const handleAskAbout = useCallback((symbol: string, prompt?: string) => {
     setActiveSymbol(symbol)
     setActiveTab('chat')
     localStorage.setItem('dashboard-active-tab', 'chat')
+    if (prompt) {
+      setChatInitialPrompt(prompt)
+    }
   }, [])
 
   const handleSymbolSelect = useCallback((symbol: string) => {
@@ -276,7 +280,10 @@ function DashboardContent() {
               aria-labelledby="tab-chat"
               className={cn('h-full', activeTab !== 'chat' && 'hidden')}
             >
-              <AICopilot />
+              <AICopilot 
+                initialPrompt={chatInitialPrompt}
+                onPromptUsed={() => setChatInitialPrompt(null)}
+              />
             </div>
             <div
               id="panel-market"

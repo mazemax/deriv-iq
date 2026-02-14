@@ -35,33 +35,87 @@ export function WatchlistPanel({ activeSymbol, onSelect }: WatchlistPanelProps) 
       const { data: { user } } = await supabase.auth.getUser()
 
       if (user) {
+        console.log('[WatchlistPanel] Fetching watchlist for user:', user.id)
         const wlResponse = await fetch('/api/watchlist')
         if (wlResponse.ok) {
           const wlData = await wlResponse.json()
+          console.log('[WatchlistPanel] Watchlist API response:', wlData)
           if (wlData.symbols && Array.isArray(wlData.symbols) && wlData.symbols.length > 0) {
             symbols = Array.from(new Set([...wlData.symbols])).slice(0, 10)
             if (symbols.length < 5) {
               symbols = Array.from(new Set([...symbols, ...DEFAULT_SYMBOLS])).slice(0, 10)
             }
+            console.log('[WatchlistPanel] Using user symbols:', symbols)
+          } else {
+            console.log('[WatchlistPanel] No user symbols, using defaults')
           }
+        } else {
+          console.error('[WatchlistPanel] Failed to fetch watchlist:', wlResponse.status)
         }
       }
 
       setDisplayedSymbols(symbols)
 
-      // Fetch market data
-      const response = await fetch('/api/market-data', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ symbols }),
-      })
+      // Fetch market data using GET with query params
+      const symbolsParam = symbols.join(',')
+      console.log('[WatchlistPanel] Fetching market data for:', symbolsParam)
+      const response = await fetch(`/api/market-data?symbols=${symbolsParam}`)
 
       if (response.ok) {
         const data = await response.json()
-        setMarketData(data.data || [])
+        console.log('[WatchlistPanel] Market data response:', JSON.stringify(data, null, 2))
+        
+        // Transform the quotes object into MarketData array
+        const marketDataArray: MarketData[] = []
+        if (data.quotes) {
+          console.log('[WatchlistPanel] Quotes object:', JSON.stringify(data.quotes, null, 2))
+          for (const symbol of symbols) {
+            const quote = data.quotes[symbol]
+            console.log(`[WatchlistPanel] Processing symbol ${symbol}, quote:`, quote)
+            if (quote) {
+              marketDataArray.push({
+                symbol: symbol,
+                price: quote.regularMarketPrice || quote.price || 0,
+                changePercent: quote.regularMarketChangePercent || quote.changePercent || 0,
+                change: quote.regularMarketChange || quote.change || 0,
+                volume: quote.regularMarketVolume || quote.volume || 0,
+              })
+            }
+          }
+        } else {
+          console.warn('[WatchlistPanel] No quotes in response, quotes object is missing')
+        }
+        
+        // Fallback: If no market data is available, create placeholder entries with the symbols
+        if (marketDataArray.length === 0 && symbols.length > 0) {
+          console.log('[WatchlistPanel] No market data available, creating placeholder entries')
+          for (const symbol of symbols) {
+            marketDataArray.push({
+              symbol: symbol,
+              price: 0,
+              changePercent: 0,
+              change: 0,
+              volume: 0,
+            })
+          }
+        }
+        
+        console.log('[WatchlistPanel] Transformed market data:', JSON.stringify(marketDataArray, null, 2))
+        setMarketData(marketDataArray)
+      } else {
+        console.error('[WatchlistPanel] Failed to fetch market data:', response.status, response.statusText)
+        // Even if market data fails, show symbols with placeholder data
+        const placeholders: MarketData[] = symbols.map(symbol => ({
+          symbol,
+          price: 0,
+          changePercent: 0,
+          change: 0,
+          volume: 0,
+        }))
+        setMarketData(placeholders)
       }
     } catch (error) {
-      console.error('Error loading watchlist:', error)
+      console.error('[WatchlistPanel] Error loading watchlist:', error)
     } finally {
       setIsLoading(false)
     }
