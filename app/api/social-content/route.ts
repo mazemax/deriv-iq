@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import {
-  buildSystemPromptForUserPrompt,
+  buildSystemPromptForPlatform,
   PERSONAS,
   X_MAX_LENGTH,
+  LINKEDIN_MAX_LENGTH,
   type PersonaId,
+  type Platform,
 } from '@/lib/social-content'
 
 function parsePosts(content: string): string[] {
@@ -36,6 +38,8 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => ({}))
     const context = typeof body.context === 'string' ? body.context.trim() : ''
+    const personaId = typeof body.personaId === 'string' ? body.personaId : null
+    const platforms = Array.isArray(body.platforms) ? body.platforms : ['x']
 
     if (!context) {
       return NextResponse.json(
@@ -44,49 +48,72 @@ export async function POST(request: Request) {
       )
     }
 
-    const userMessage = `User prompt or topic:\n\n${context}\n\nRespond with your X post(s) in your persona voice. Keep each tweet under ${X_MAX_LENGTH} characters.`
+    // Filter personas based on selection
+    const personasToGenerate = personaId
+      ? PERSONAS.filter((p) => p.id === personaId)
+      : PERSONAS
 
-    // Generate response from each persona in parallel
+    if (personasToGenerate.length === 0) {
+      return NextResponse.json(
+        { error: 'Invalid persona ID' },
+        { status: 400 }
+      )
+    }
+
+    // Generate response from selected persona(s) and platform(s) in parallel
     const responses = await Promise.all(
-      PERSONAS.map(async (persona): Promise<{ personaId: PersonaId; personaName: string; posts: string[] }> => {
-        const systemPrompt = buildSystemPromptForUserPrompt(persona.id)
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify({
-            model: 'gpt-4o-mini',
-            messages: [
-              { role: 'system', content: systemPrompt },
-              { role: 'user', content: userMessage },
-            ],
-            max_tokens: 1024,
-            temperature: 0.7,
-          }),
-        })
+      personasToGenerate.flatMap((persona) =>
+        platforms.map(async (platform: Platform): Promise<{ 
+          personaId: PersonaId
+          personaName: string
+          platform: Platform
+          posts: string[] 
+        }> => {
+          const maxLength = platform === 'linkedin' ? LINKEDIN_MAX_LENGTH : X_MAX_LENGTH
+          const platformName = platform === 'linkedin' ? 'LinkedIn' : 'X'
+          const userMessage = `User prompt or topic:\n\n${context}\n\nRespond with your ${platformName} post(s) in your persona voice. Keep each ${platform === 'linkedin' ? 'post' : 'tweet'} under ${maxLength} characters.`
 
-        if (!res.ok) {
-          const err = await res.text()
-          console.error(`[social-content] OpenAI error for ${persona.id}:`, res.status, err)
+          const systemPrompt = buildSystemPromptForPlatform(persona.id, platform)
+          const res = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              model: 'gpt-4o-mini',
+              messages: [
+                { role: 'system', content: systemPrompt },
+                { role: 'user', content: userMessage },
+              ],
+              max_tokens: platform === 'linkedin' ? 2048 : 1024,
+              temperature: 0.7,
+            }),
+          })
+
+          if (!res.ok) {
+            const err = await res.text()
+            console.error(`[social-content] OpenAI error for ${persona.id}/${platform}:`, res.status, err)
+            return {
+              personaId: persona.id,
+              personaName: persona.name,
+              platform,
+              posts: [`[Failed to generate: ${res.statusText}]`],
+            }
+          }
+
+          const data = (await res.json()) as {
+            choices?: Array<{ message?: { content?: string } }>
+          }
+          const content = data.choices?.[0]?.message?.content?.trim() ?? ''
           return {
             personaId: persona.id,
             personaName: persona.name,
-            posts: [`[Failed to generate: ${res.statusText}]`],
+            platform,
+            posts: parsePosts(content),
           }
-        }
-
-        const data = (await res.json()) as {
-          choices?: Array<{ message?: { content?: string } }>
-        }
-        const content = data.choices?.[0]?.message?.content?.trim() ?? ''
-        return {
-          personaId: persona.id,
-          personaName: persona.name,
-          posts: parsePosts(content),
-        }
-      })
+        })
+      )
     )
 
     return NextResponse.json({ responses })
