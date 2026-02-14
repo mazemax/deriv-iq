@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Bell, Settings, TrendingUp, User, LogOut, Moon, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,11 @@ export function DashboardHeader({ userName = 'Trader', unreadAlerts = 0 }: Dashb
   const router = useRouter()
   const { theme, setTheme } = useTheme()
   const [loading, setLoading] = useState(false)
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const handleSignOut = async () => {
     setLoading(true)
@@ -71,76 +76,95 @@ export function DashboardHeader({ userName = 'Trader', unreadAlerts = 0 }: Dashb
             {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
           </Button>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="relative">
+          {!mounted ? (
+            <>
+              <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
                 <Bell className="h-5 w-5" />
                 {unreadAlerts > 0 && (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    className="absolute -top-1 -right-1"
-                  >
-                    <Badge className="h-5 w-5 flex items-center justify-center p-0 text-xs animate-glow-pulse">
-                      {unreadAlerts}
-                    </Badge>
-                    <motion.span
-                      className="absolute inset-0 rounded-full bg-primary"
-                      animate={{
-                        scale: [1, 1.5, 1],
-                        opacity: [0.5, 0, 0.5],
-                      }}
-                      transition={{
-                        duration: 2,
-                        repeat: Infinity,
-                      }}
-                    />
-                  </motion.div>
+                  <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
+                    {unreadAlerts}
+                  </span>
                 )}
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80">
-              <DropdownMenuLabel className="flex items-center gap-2">
-                Notifications
-                <Badge variant="secondary" className="ml-auto">
-                  {unreadAlerts}
-                </Badge>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <div className="p-4 text-sm text-muted-foreground text-center">
-                No new notifications
-              </div>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="flex items-center gap-2">
+              <Button variant="ghost" className="flex items-center gap-2" aria-label="User menu">
                 <User className="h-5 w-5" />
                 <span className="hidden md:inline text-sm">{userName}</span>
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel className="flex items-center gap-2">
-                <span className="text-base">👋</span>
-                {userName}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <User className="mr-2 h-4 w-4" />
-                Profile
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Settings className="mr-2 h-4 w-4" />
-                Settings
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleSignOut} disabled={loading}>
-                <LogOut className="mr-2 h-4 w-4" />
-                {loading ? 'Signing out...' : 'Sign Out'}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </>
+          ) : (
+            <>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="relative">
+                    <Bell className="h-5 w-5" />
+                    {unreadAlerts > 0 && (
+                      <motion.div
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        className="absolute -top-1 -right-1"
+                      >
+                        <Badge className="h-5 w-5 flex items-center justify-center p-0 text-xs animate-glow-pulse">
+                          {unreadAlerts}
+                        </Badge>
+                        <motion.span
+                          className="absolute inset-0 rounded-full bg-primary"
+                          animate={{
+                            scale: [1, 1.5, 1],
+                            opacity: [0.5, 0, 0.5],
+                          }}
+                          transition={{
+                            duration: 2,
+                            repeat: Infinity,
+                          }}
+                        />
+                      </motion.div>
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-80">
+                  <DropdownMenuLabel className="flex items-center gap-2">
+                    Notifications
+                    <Badge variant="secondary" className="ml-auto">
+                      {unreadAlerts}
+                    </Badge>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <div className="p-4 text-sm text-muted-foreground text-center">
+                    No new notifications
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="flex items-center gap-2">
+                    <User className="h-5 w-5" />
+                    <span className="hidden md:inline text-sm">{userName}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel className="flex items-center gap-2">
+                    <span className="text-base">👋</span>
+                    {userName}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem>
+                    <User className="mr-2 h-4 w-4" />
+                    Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuItem>
+                    <Settings className="mr-2 h-4 w-4" />
+                    Settings
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleSignOut} disabled={loading}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    {loading ? 'Signing out...' : 'Sign Out'}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          )}
         </motion.div>
       </div>
     </header>

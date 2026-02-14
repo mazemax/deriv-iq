@@ -122,10 +122,9 @@ Risk Categories:
 - Monitor trending topics
 
 **Data Sources**:
-- Twitter/X API (trader sentiment)
+- X (Twitter) API (trader sentiment)
 - Reddit (r/wallstreetbets, r/forex)
 - News sentiment analysis (NLP)
-- LinkedIn financial discussions
 - Order book analysis (retail vs institutional positioning)
 
 **Sentiment Scoring**:
@@ -1304,10 +1303,10 @@ main (production)
 - [ ] Auto-copy trade execution
 - [ ] Performance tracking
 
-**Social Features**:
+**Social Features** (X only, no LinkedIn):
 - [ ] Community feed
-- [ ] AI-generated social posts
-- [ ] LinkedIn/Twitter integration
+- [ ] AI-generated social posts for X (Twitter)
+- [ ] X (Twitter) integration
 - [ ] Post scheduling
 - [ ] Social analytics
 
