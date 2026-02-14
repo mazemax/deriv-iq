@@ -1,6 +1,6 @@
 'use client'
 
-import { Brain, BarChart3, Bell, Zap, Shield, TrendingUp } from 'lucide-react'
+import { Brain, BarChart3, Bell, Zap, Shield, TrendingUp, Share2 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { Card, CardContent } from '@/components/ui/card'
 import { FadeIn } from './motion'
@@ -48,6 +48,13 @@ export function FeaturesSection() {
       description: 'Monitor your performance with comprehensive analytics and detailed trade history.',
       color: 'primary',
       gradient: 'from-primary/20 to-primary/5',
+    },
+    {
+      icon: Share2,
+      title: 'AI Social Content Engine',
+      description: 'Transform market explanations into X-optimized posts. Three distinct personas: The Calm Analyst (professional, educational), The Data Nerd (numbers-driven, witty threads), The Trading Coach (psychology and habits). Market explainers, summaries, educational threads, behavioral insights, pattern alerts—brand-safe content for X.',
+      color: 'accent',
+      gradient: 'from-accent/20 to-accent/5',
     },
   ]
 

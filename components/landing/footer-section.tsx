@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { TrendingUp, Twitter, Linkedin, Github, Mail } from 'lucide-react'
+import { TrendingUp, Twitter, Github, Mail } from 'lucide-react'
 
 export function FooterSection() {
   const footerLinks = {
@@ -32,8 +32,7 @@ export function FooterSection() {
   }
 
   const socialLinks = [
-    { icon: Twitter, href: 'https://twitter.com/deriviq', label: 'Twitter' },
-    { icon: Linkedin, href: 'https://linkedin.com/company/deriviq', label: 'LinkedIn' },
+    { icon: Twitter, href: 'https://twitter.com/deriviq', label: 'X (Twitter)' },
     { icon: Github, href: 'https://github.com/deriviq', label: 'GitHub' },
     { icon: Mail, href: 'mailto:hello@deriviq.com', label: 'Email' },
   ]
