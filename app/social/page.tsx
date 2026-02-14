@@ -25,10 +25,8 @@ export default async function SocialPage() {
     <div className="min-h-screen bg-background">
       <DashboardHeader userName={userName} unreadAlerts={3} />
 
-      <main className="container px-4 py-6">
-        <div className="max-w-3xl mx-auto min-h-[600px]">
-          <SocialContentEngine />
-        </div>
+      <main className="relative min-h-[calc(100vh-64px)] overflow-hidden">
+        <SocialContentEngine />
       </main>
     </div>
   )
