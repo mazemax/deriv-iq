@@ -251,7 +251,7 @@ export function TradeEntry({ accountBalance: propAccountBalance, initialSymbol }
   return (
     <>
       <Confetti trigger={showConfetti} onComplete={() => setShowConfetti(false)} />
-      <Card className="h-full flex flex-col">
+      <Card className="h-full flex flex-col glass-panel">
         <CardHeader>
           <div className="flex items-center gap-2">
             <div className="h-8 w-8 rounded-lg bg-secondary flex items-center justify-center">

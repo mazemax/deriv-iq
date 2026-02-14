@@ -135,7 +135,7 @@ export function MarketDataPanel() {
   }, [])
 
   return (
-    <Card className="h-full flex flex-col">
+    <Card className="h-full flex flex-col glass-panel">
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg flex items-center gap-2">

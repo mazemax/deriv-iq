@@ -1,8 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { Bell, Settings, TrendingUp, User, LogOut, Moon, Sun, ImageIcon } from 'lucide-react'
+import { Search, Bell, Settings, TrendingUp, User, LogOut, Moon, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -12,7 +11,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Badge } from '@/components/ui/badge'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useTheme } from 'next-themes'
@@ -26,6 +24,7 @@ export function DashboardHeader({ userName = 'Trader', unreadAlerts = 0 }: Dashb
   const router = useRouter()
   const { theme, setTheme } = useTheme()
   const [loading, setLoading] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
 
   const handleSignOut = async () => {
     setLoading(true)
@@ -36,121 +35,114 @@ export function DashboardHeader({ userName = 'Trader', unreadAlerts = 0 }: Dashb
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-16 items-center justify-between px-4">
-        <motion.div
-          className="flex items-center gap-2"
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <motion.div
-            className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center"
-            whileHover={{ scale: 1.1, rotate: 5 }}
-            whileTap={{ scale: 0.9 }}
-          >
-            <TrendingUp className="h-5 w-5 text-primary-foreground" />
-          </motion.div>
-          <div>
-            <h1 className="text-xl font-bold">DerivIQ</h1>
-            <p className="text-xs text-muted-foreground">AI Trading Platform</p>
+    <header className="relative z-50 flex h-14 items-center justify-between border-b border-border bg-card/80 px-4 backdrop-blur-sm">
+      {/* Left - Brand */}
+      <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15">
+            <TrendingUp className="h-4.5 w-4.5 text-primary" />
+            <div className="absolute inset-0 rounded-lg animate-pulse-glow" />
           </div>
-        </motion.div>
+          <div>
+            <h1 className="text-sm font-bold tracking-tight text-foreground">
+              DerivIQ
+            </h1>
+            <p className="text-[10px] text-muted-foreground leading-none">
+              AI Trading Platform
+            </p>
+          </div>
+        </div>
+      </div>
 
-        <motion.div
-          className="flex items-center gap-2"
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
+      {/* Center - Tagline */}
+      <div className="hidden md:flex items-center gap-2">
+        <p className="text-xs text-muted-foreground italic">
+          Your AI trading assistant — explains, never predicts.
+        </p>
+      </div>
+
+      {/* Right - Actions */}
+      <div className="flex items-center gap-1.5">
+        {/* Expandable Search */}
+        <div
+          className={`flex items-center overflow-hidden transition-all duration-300 ${
+            searchOpen ? 'w-52' : 'w-8'
+          }`}
         >
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => router.push('/info')}
-            title="AI Infographics"
+          {searchOpen && (
+            <input
+              type="text"
+              placeholder="Search..."
+              className="mr-1 h-8 w-full rounded-md border border-border bg-secondary/50 px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none"
+              autoFocus
+              onBlur={() => setSearchOpen(false)}
+              aria-label="Global search"
+            />
+          )}
+          <button
+            onClick={() => setSearchOpen(!searchOpen)}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            aria-label="Toggle search"
           >
-            <ImageIcon className="h-5 w-5" />
-          </Button>
+            <Search className="h-4 w-4" />
+          </button>
+        </div>
 
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          >
-            {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-          </Button>
+        {/* Theme Toggle */}
+        <button
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          aria-label="Toggle theme"
+        >
+          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        </button>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="relative">
-                <Bell className="h-5 w-5" />
-                {unreadAlerts > 0 && (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    className="absolute -top-1 -right-1"
-                  >
-                    <Badge className="h-5 w-5 flex items-center justify-center p-0 text-xs animate-glow-pulse">
-                      {unreadAlerts}
-                    </Badge>
-                    <motion.span
-                      className="absolute inset-0 rounded-full bg-primary"
-                      animate={{
-                        scale: [1, 1.5, 1],
-                        opacity: [0.5, 0, 0.5],
-                      }}
-                      transition={{
-                        duration: 2,
-                        repeat: Infinity,
-                      }}
-                    />
-                  </motion.div>
-                )}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80">
-              <DropdownMenuLabel className="flex items-center gap-2">
-                Notifications
-                <Badge variant="secondary" className="ml-auto">
-                  {unreadAlerts}
-                </Badge>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <div className="p-4 text-sm text-muted-foreground text-center">
-                No new notifications
-              </div>
-            </DropdownMenuContent>
-          </DropdownMenu>
+        {/* Notifications */}
+        <button
+          className="relative flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          aria-label="Notifications"
+        >
+          <Bell className="h-4 w-4" />
+          {unreadAlerts > 0 && (
+            <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-primary" />
+          )}
+        </button>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="flex items-center gap-2">
-                <User className="h-5 w-5" />
-                <span className="hidden md:inline text-sm">{userName}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel className="flex items-center gap-2">
-                <span className="text-base">👋</span>
-                {userName}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <User className="mr-2 h-4 w-4" />
-                Profile
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Settings className="mr-2 h-4 w-4" />
-                Settings
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleSignOut} disabled={loading}>
-                <LogOut className="mr-2 h-4 w-4" />
-                {loading ? 'Signing out...' : 'Sign Out'}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </motion.div>
+        {/* Settings */}
+        <button
+          className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          aria-label="Settings"
+        >
+          <Settings className="h-4 w-4" />
+        </button>
+
+        {/* User Menu */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="ml-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-primary hover:bg-primary/30 transition-colors">
+              {userName.substring(0, 2).toUpperCase()}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>
+              {userName}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem>
+              <User className="mr-2 h-4 w-4" />
+              Profile
+            </DropdownMenuItem>
+            <DropdownMenuItem>
+              <Settings className="mr-2 h-4 w-4" />
+              Settings
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleSignOut} disabled={loading}>
+              <LogOut className="mr-2 h-4 w-4" />
+              {loading ? 'Signing out...' : 'Sign Out'}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   )

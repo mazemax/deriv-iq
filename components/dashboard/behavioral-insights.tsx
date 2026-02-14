@@ -7,6 +7,9 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Brain, TrendingUp, TrendingDown, Clock, Shield, Target } from 'lucide-react'
 import { AnimatedCounter } from './animated-counter'
 import { useState, useEffect } from 'react'
+import dynamic from 'next/dynamic'
+
+const Lottie = dynamic(() => import('lottie-react'), { ssr: false })
 
 interface JournalAnalytic {
   id: string
@@ -78,7 +81,7 @@ export function BehavioralInsights() {
   }
 
   return (
-    <Card>
+    <Card className="glass-panel">
       <CardHeader>
         <div className="flex items-center gap-2">
           <motion.div
@@ -96,8 +99,16 @@ export function BehavioralInsights() {
       </CardHeader>
       <CardContent className="space-y-6">
         {isLoading ? (
-          <div className="text-center py-8 text-muted-foreground text-sm">
-            Loading insights...
+          <div className="text-center py-8">
+            <div className="mx-auto w-20 h-20 mb-2">
+              <Lottie
+                animationData={require('@/public/lottie/ai-processing.json')}
+                loop
+                autoplay
+                style={{ width: 80, height: 80 }}
+              />
+            </div>
+            <p className="text-sm text-muted-foreground">Loading insights...</p>
           </div>
         ) : (
           <ScrollArea className="max-h-[600px]">

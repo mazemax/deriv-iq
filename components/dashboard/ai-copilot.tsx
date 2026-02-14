@@ -12,6 +12,9 @@ import { Send, Bot, User, Sparkles, ThumbsUp, ThumbsDown, Maximize2, Minimize2, 
 import { ChatMessage } from '@/types/trading'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import dynamic from 'next/dynamic'
+
+const Lottie = dynamic(() => import('lottie-react'), { ssr: false })
 
 const quickSuggestions = [
   { text: "What should I trade today?", emoji: "🎯" },
@@ -513,16 +516,16 @@ export function AICopilot() {
                         <Bot className="h-4 w-4" />
                       </AvatarFallback>
                     </Avatar>
-                    <div className="rounded-lg px-4 py-3 bg-muted space-y-2 w-64">
-                      <div className="relative h-2 bg-muted-foreground/20 rounded overflow-hidden">
-                        <div className="absolute inset-0 animate-shimmer bg-linear-to-r from-transparent via-muted-foreground/40 to-transparent"></div>
+                    <div className="rounded-lg px-4 py-2 bg-muted flex items-center gap-2">
+                      <div className="w-8 h-8">
+                        <Lottie
+                          animationData={require('@/public/lottie/ai-processing.json')}
+                          loop
+                          autoplay
+                          style={{ width: 32, height: 32 }}
+                        />
                       </div>
-                      <div className="relative h-2 bg-muted-foreground/20 rounded overflow-hidden w-3/4">
-                        <div className="absolute inset-0 animate-shimmer bg-linear-to-r from-transparent via-muted-foreground/40 to-transparent" style={{ animationDelay: '0.2s' }}></div>
-                      </div>
-                      <div className="relative h-2 bg-muted-foreground/20 rounded overflow-hidden w-1/2">
-                        <div className="absolute inset-0 animate-shimmer bg-linear-to-r from-transparent via-muted-foreground/40 to-transparent" style={{ animationDelay: '0.4s' }}></div>
-                      </div>
+                      <span className="text-xs text-muted-foreground animate-content-reveal">Thinking...</span>
                     </div>
                   </motion.div>
                 )}
@@ -631,7 +634,7 @@ export function AICopilot() {
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-4xl h-[90vh] gradient-border-rotate"
           >
-            <Card className="flex flex-col h-full bg-background rounded-lg shadow-2xl">
+            <Card className="flex flex-col h-full bg-background rounded-lg shadow-2xl glass-panel">
               {chatContent}
             </Card>
           </motion.div>
@@ -642,7 +645,7 @@ export function AICopilot() {
 
   return (
     <div className="relative h-full gradient-border-rotate">
-      <Card className="flex flex-col h-full shadow-lg hover:shadow-xl transition-shadow duration-300 bg-background">
+      <Card className="flex flex-col h-full shadow-lg hover:shadow-xl transition-shadow duration-300 glass-panel">
         {chatContent}
       </Card>
     </div>

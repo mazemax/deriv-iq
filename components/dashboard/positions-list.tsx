@@ -13,6 +13,9 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { AnimatePresence } from 'framer-motion'
 import { useState, useEffect } from 'react'
+import dynamic from 'next/dynamic'
+
+const Lottie = dynamic(() => import('lottie-react'), { ssr: false })
 
 export function PositionsList() {
   const [positions, setPositions] = useState<Trade[]>([])
@@ -97,7 +100,7 @@ export function PositionsList() {
   }
 
   return (
-    <Card>
+    <Card className="glass-panel">
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg flex items-center gap-2">
@@ -114,8 +117,16 @@ export function PositionsList() {
             Loading positions...
           </div>
         ) : positions.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground text-sm">
-            No open positions. Start trading to see your positions here.
+          <div className="text-center py-8">
+            <div className="mx-auto w-24 h-24 mb-3">
+              <Lottie
+                animationData={require('@/public/lottie/empty-state.json')}
+                loop
+                autoplay
+                style={{ width: 96, height: 96 }}
+              />
+            </div>
+            <p className="text-sm text-muted-foreground">No open positions. Start trading to see your positions here.</p>
           </div>
         ) : (
           <ScrollArea className="max-h-[500px] pr-4">
