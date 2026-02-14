@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Bell, Settings, TrendingUp, User, LogOut, Moon, Sun } from 'lucide-react'
+import { Bell, Settings, TrendingUp, User, LogOut, Moon, Sun, ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -63,6 +63,15 @@ export function DashboardHeader({ userName = 'Trader', unreadAlerts = 0 }: Dashb
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}
         >
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => router.push('/info')}
+            title="AI Infographics"
+          >
+            <ImageIcon className="h-5 w-5" />
+          </Button>
+
           <Button
             variant="ghost"
             size="icon"

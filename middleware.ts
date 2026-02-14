@@ -50,6 +50,7 @@ export async function middleware(request: NextRequest) {
   if (
     !user &&
     (request.nextUrl.pathname.startsWith('/dashboard') ||
+      request.nextUrl.pathname.startsWith('/info') ||
       request.nextUrl.pathname.startsWith('/api/'))
   ) {
     const url = request.nextUrl.clone()
