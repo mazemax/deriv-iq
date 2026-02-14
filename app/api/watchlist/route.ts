@@ -5,28 +5,19 @@ import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET(req: NextRequest) {
     try {
+        // Use standard client with user's session - works with RLS policies
         const supabase = await createClient()
         const { data: { user }, error: authError } = await supabase.auth.getUser()
 
         if (authError || !user) {
+            console.error('[API/Watchlist] Authentication error:', authError)
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
         }
 
-        const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+        console.log(`[API/Watchlist] GET request for user ${user.id}`)
 
-        if (!serviceRoleKey || !supabaseUrl) {
-            return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
-        }
-
-        const supabaseAdmin = createAdminClient(supabaseUrl, serviceRoleKey, {
-            auth: {
-                autoRefreshToken: false,
-                persistSession: false
-            }
-        })
-
-        const { data: watchlists, error } = await supabaseAdmin
+        // Query using standard client - RLS policies allow users to read their own watchlists
+        const { data: watchlists, error } = await supabase
             .from('watchlists')
             .select('symbols')
             .eq('user_id', user.id)
@@ -35,15 +26,29 @@ export async function GET(req: NextRequest) {
 
         if (error) {
             console.error('[API/Watchlist] Fetch error:', error)
-            return NextResponse.json({ error: 'Failed to fetch watchlist' }, { status: 500 })
+            console.error('[API/Watchlist] Error details:', {
+                code: error.code,
+                message: error.message,
+                details: error.details,
+                hint: error.hint
+            })
+            return NextResponse.json({ 
+                error: 'Failed to fetch watchlist',
+                details: error.message 
+            }, { status: 500 })
         }
 
         const symbols = watchlists?.[0]?.symbols || []
+        console.log(`[API/Watchlist] Returned ${symbols.length} symbols for user ${user.id}`)
+        
         return NextResponse.json({ symbols })
 
     } catch (error: any) {
         console.error('[API/Watchlist] GET Error:', error)
-        return NextResponse.json({ error: error.message }, { status: 500 })
+        return NextResponse.json({ 
+            error: error.message || 'Internal Server Error',
+            stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
+        }, { status: 500 })
     }
 }
 
@@ -65,16 +70,31 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Symbol is required' }, { status: 400 })
         }
 
-        console.log(`[API/Watchlist] Processing request for user ${user.id}, symbol: ${symbol}`)
+        // Validate symbol format (basic check)
+        if (typeof symbol !== 'string' || symbol.length === 0 || symbol.length > 10) {
+            return NextResponse.json({ error: 'Invalid symbol format' }, { status: 400 })
+        }
+
+        console.log(`[API/Watchlist] POST request for user ${user.id}, symbol: ${symbol}`)
 
         // 2. Initialize Admin Client to bypass RLS
-        // Note: SUPABASE_SERVICE_ROLE_KEY must be in .env.local
         const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 
         if (!serviceRoleKey || !supabaseUrl) {
             console.error('[API/Watchlist] Missing env vars for admin client')
             return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+        }
+
+        // Validate service role key format
+        if (serviceRoleKey.startsWith('sb_publishable_')) {
+            console.error('[API/Watchlist] ❌ CRITICAL ERROR: Service role key is actually a publishable key!')
+            console.error('[API/Watchlist] Current value:', serviceRoleKey)
+            console.error('[API/Watchlist] This will cause RLS bypass to fail.')
+            return NextResponse.json({ 
+                error: 'Server misconfiguration: Invalid service role key',
+                hint: 'The SUPABASE_SERVICE_ROLE_KEY is set to a publishable key. Please check your .env.local file.'
+            }, { status: 500 })
         }
 
         const supabaseAdmin = createAdminClient(supabaseUrl, serviceRoleKey, {
@@ -121,7 +141,15 @@ export async function POST(req: NextRequest) {
 
         if (fetchError) {
             console.error('[API/Watchlist] Fetch error:', fetchError)
-            return NextResponse.json({ error: 'Failed to fetch watchlist' }, { status: 500 })
+            console.error('[API/Watchlist] Error details:', {
+                code: fetchError.code,
+                message: fetchError.message,
+                details: fetchError.details
+            })
+            return NextResponse.json({ 
+                error: 'Failed to fetch watchlist',
+                details: fetchError.message
+            }, { status: 500 })
         }
 
         let watchlistId = watchlists?.[0]?.id
@@ -149,7 +177,15 @@ export async function POST(req: NextRequest) {
 
             if (insertError) {
                 console.error('[API/Watchlist] Insert error:', insertError)
-                return NextResponse.json({ error: insertError.message }, { status: 500 })
+                console.error('[API/Watchlist] Error details:', {
+                    code: insertError.code,
+                    message: insertError.message,
+                    details: insertError.details
+                })
+                return NextResponse.json({ 
+                    error: insertError.message,
+                    details: insertError.details
+                }, { status: 500 })
             }
             watchlistId = newWatchlist.id
             currentSymbols = [symbol]
@@ -172,7 +208,15 @@ export async function POST(req: NextRequest) {
 
                 if (updateError) {
                     console.error('[API/Watchlist] Update error:', updateError)
-                    return NextResponse.json({ error: updateError.message }, { status: 500 })
+                    console.error('[API/Watchlist] Error details:', {
+                        code: updateError.code,
+                        message: updateError.message,
+                        details: updateError.details
+                    })
+                    return NextResponse.json({ 
+                        error: updateError.message,
+                        details: updateError.details
+                    }, { status: 500 })
                 }
 
                 // Double check if we actually got data back
@@ -180,13 +224,19 @@ export async function POST(req: NextRequest) {
                     console.error('[API/Watchlist] Ghost update detected - ID not found or RLS blocked')
                     return NextResponse.json({ error: 'Watchlist not found (Admin)' }, { status: 404 })
                 }
+
+                currentSymbols = [...currentSymbols, symbol]
             }
         }
 
-        return NextResponse.json({ success: true, action, watchlistId, symbols: [...currentSymbols, symbol] })
+        console.log(`[API/Watchlist] Success - Action: ${action}, Symbols: ${currentSymbols.length}`)
+        return NextResponse.json({ success: true, action, watchlistId, symbols: currentSymbols })
 
     } catch (error: any) {
         console.error('[API/Watchlist] Unexpected error:', error)
-        return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 })
+        return NextResponse.json({ 
+            error: error.message || 'Internal Server Error',
+            stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
+        }, { status: 500 })
     }
 }

@@ -59,6 +59,11 @@ export async function GET(request: NextRequest) {
       const relevanceBoost = hasRelevantSymbol ? 50 : 0
       const impactScore = Math.min(100, recencyScore + relevanceBoost)
 
+      // Map database sentiment values to frontend expected values
+      const mappedSentiment = article.sentiment === 'bullish' ? 'positive'
+        : article.sentiment === 'bearish' ? 'negative'
+        : 'neutral'
+
       return {
         id: article.id,
         title: article.title,
@@ -68,7 +73,7 @@ export async function GET(request: NextRequest) {
         imageUrl: article.image_url,
         publishedAt: article.published_at,
         symbols: symbols,
-        sentiment: article.sentiment || 'neutral',
+        sentiment: mappedSentiment,
         sentimentScore: article.sentiment_score,
         category: article.category,
         impactScore: Math.round(impactScore),

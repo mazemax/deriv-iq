@@ -30,7 +30,12 @@ const placeholderTexts = [
   "What's the market outlook?...",
 ]
 
-export function AICopilot() {
+interface AICopilotProps {
+  initialPrompt?: string | null
+  onPromptUsed?: () => void
+}
+
+export function AICopilot({ initialPrompt, onPromptUsed }: AICopilotProps = {}) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: '1',
@@ -53,6 +58,20 @@ export function AICopilot() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const scrollAreaRef = useRef<HTMLDivElement>(null)
+
+  // Handle initial prompt from quick actions
+  useEffect(() => {
+    if (initialPrompt && initialPrompt !== input) {
+      setInput(initialPrompt)
+      // Optionally auto-send after a brief delay
+      const timer = setTimeout(() => {
+        if (onPromptUsed) {
+          onPromptUsed()
+        }
+      }, 100)
+      return () => clearTimeout(timer)
+    }
+  }, [initialPrompt, onPromptUsed])
 
   // Rotate placeholder text
   useEffect(() => {
