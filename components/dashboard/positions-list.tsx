@@ -4,7 +4,6 @@ import { motion } from 'framer-motion'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { TrendingUp, TrendingDown, X, MessageSquare, Clock, BookOpen, ChevronDown, ChevronUp } from 'lucide-react'
 import { Trade } from '@/types/trading'
 import { AnimatedCounter } from './animated-counter'
@@ -129,7 +128,7 @@ export function PositionsList() {
             <p className="text-sm text-muted-foreground">No open positions. Start trading to see your positions here.</p>
           </div>
         ) : (
-          <ScrollArea className="max-h-[500px] pr-4">
+          <div className="space-y-3">
             <motion.div
               variants={container}
               initial="hidden"
@@ -428,7 +427,7 @@ export function PositionsList() {
             )
           })}
             </motion.div>
-          </ScrollArea>
+          </div>
         )}
       </CardContent>
     </Card>

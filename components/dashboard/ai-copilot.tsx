@@ -1,20 +1,32 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useState, useRef, useEffect, Suspense, lazy } from 'react'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Send, Bot, User, Sparkles, ThumbsUp, ThumbsDown, Maximize2, Minimize2, Copy, Check, ArrowDown, ChevronDown, ChevronUp } from 'lucide-react'
+import { Send, Bot, User, Sparkles, ThumbsUp, ThumbsDown, Maximize2, Minimize2, Copy, Check, ArrowDown, ChevronDown, ChevronUp, MessageSquare, Zap, TrendingUp, Brain } from 'lucide-react'
 import { ChatMessage } from '@/types/trading'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import dynamic from 'next/dynamic'
 
 const Lottie = dynamic(() => import('lottie-react'), { ssr: false })
+
+const Spline = lazy(() =>
+  import('@splinetool/react-spline').then((mod) => ({ default: mod.default }))
+)
+
+const SPLINE_CHAT_SCENE = 'https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode'
+
+const EMPTY_STATE_FEATURES = [
+  { icon: TrendingUp, label: 'Market Analysis', desc: 'Real-time insights' },
+  { icon: Brain, label: 'AI Strategies', desc: 'Smart trade ideas' },
+  { icon: Zap, label: 'Risk Assessment', desc: 'Portfolio health' },
+]
 
 const quickSuggestions = [
   { text: "What should I trade today?", emoji: "🎯" },
@@ -54,7 +66,10 @@ export function AICopilot({ initialPrompt, onPromptUsed }: AICopilotProps = {}) 
   const [collapsedSections, setCollapsedSections] = useState<Record<string, Set<number>>>({})
   const [placeholderIndex, setPlaceholderIndex] = useState(0)
   const [inputFocused, setInputFocused] = useState(false)
-  
+  const [splineLoaded, setSplineLoaded] = useState(false)
+  const [splineError, setSplineError] = useState(false)
+  const prefersReducedMotion = useReducedMotion()
+
   const scrollRef = useRef<HTMLDivElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const scrollAreaRef = useRef<HTMLDivElement>(null)
@@ -576,30 +591,157 @@ export function AICopilot({ initialPrompt, onPromptUsed }: AICopilotProps = {}) 
           </AnimatePresence>
         </div>
 
-        {/* Quick suggestions */}
+        {/* Spline 3D Empty State + Quick Suggestions */}
         {messages.length === 1 && (
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-wrap gap-2"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5 }}
+            className="flex flex-col items-center gap-3 flex-1 min-h-0"
           >
-            {quickSuggestions.map((suggestion, index) => (
-              <motion.button
-                key={index}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: index * 0.1, type: "spring" }}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => handleSend(suggestion.text)}
-                disabled={loading}
-              >
-                <Badge variant="outline" className="cursor-pointer hover:bg-primary/10 transition-colors">
-                  <span className="mr-1">{suggestion.emoji}</span>
-                  {suggestion.text}
-                </Badge>
-              </motion.button>
-            ))}
+            {/* Spline 3D Robot Scene */}
+            <div className="relative w-full flex-1 min-h-[160px] max-h-[280px] flex items-center justify-center">
+              {/* Ambient glow behind robot */}
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden>
+                <motion.div
+                  className="w-40 h-40 rounded-full bg-primary/10 blur-3xl"
+                  animate={prefersReducedMotion ? {} : {
+                    scale: [1, 1.3, 1],
+                    opacity: [0.3, 0.6, 0.3],
+                  }}
+                  transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+                />
+              </div>
+
+              {/* Spline 3D */}
+              {!prefersReducedMotion && !splineError && (
+                <div className="relative w-full h-full z-10">
+                  <Suspense fallback={
+                    <div className="flex items-center justify-center h-full">
+                      <motion.div
+                        className="flex flex-col items-center gap-2"
+                        animate={{ opacity: [0.4, 1, 0.4] }}
+                        transition={{ duration: 2, repeat: Infinity }}
+                      >
+                        <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center">
+                          <Bot className="h-8 w-8 text-primary/50" />
+                        </div>
+                        <span className="text-[10px] text-muted-foreground">Loading 3D...</span>
+                      </motion.div>
+                    </div>
+                  }>
+                    <Spline
+                      scene={SPLINE_CHAT_SCENE}
+                      onLoad={() => setSplineLoaded(true)}
+                      onError={() => setSplineError(true)}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        opacity: splineLoaded ? 1 : 0,
+                        transition: 'opacity 1s ease-in-out',
+                        pointerEvents: 'auto',
+                      }}
+                    />
+                  </Suspense>
+                </div>
+              )}
+
+              {/* Fallback when Spline fails or reduced motion */}
+              {(splineError || prefersReducedMotion) && (
+                <motion.div
+                  className="flex flex-col items-center gap-3 z-10"
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 200 }}
+                >
+                  <div className="relative">
+                    <motion.div
+                      className="h-20 w-20 rounded-2xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center border border-primary/10"
+                      animate={prefersReducedMotion ? {} : { rotate: [0, 5, -5, 0] }}
+                      transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+                    >
+                      <Sparkles className="h-10 w-10 text-primary" />
+                    </motion.div>
+                    <motion.span
+                      className="absolute -top-1 -right-1 flex h-4 w-4"
+                      animate={prefersReducedMotion ? {} : { scale: [1, 1.2, 1] }}
+                      transition={{ duration: 2, repeat: Infinity }}
+                    >
+                      <span className="absolute inline-flex h-full w-full rounded-full bg-success opacity-60 animate-ping" />
+                      <span className="relative inline-flex rounded-full h-4 w-4 bg-success" />
+                    </motion.span>
+                  </div>
+                </motion.div>
+              )}
+            </div>
+
+            {/* CTA text */}
+            <motion.div
+              className="text-center px-2"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3, duration: 0.4 }}
+            >
+              <p className="text-sm font-semibold text-foreground">
+                Your AI assistant is ready
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Ask anything about markets, strategies, or risk
+              </p>
+            </motion.div>
+
+            {/* Feature cards row */}
+            <motion.div
+              className="flex gap-2 w-full justify-center px-2"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5, duration: 0.4 }}
+            >
+              {EMPTY_STATE_FEATURES.map((feature, i) => {
+                const Icon = feature.icon
+                return (
+                  <motion.div
+                    key={i}
+                    className="flex flex-col items-center gap-1 rounded-xl border border-border/50 bg-muted/30 px-3 py-2 flex-1 max-w-[120px]"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.6 + i * 0.1, type: 'spring' }}
+                    whileHover={{ scale: 1.05, backgroundColor: 'var(--primary-5)' }}
+                  >
+                    <Icon className="h-4 w-4 text-primary" />
+                    <span className="text-[10px] font-medium text-foreground leading-tight text-center">{feature.label}</span>
+                    <span className="text-[9px] text-muted-foreground leading-tight">{feature.desc}</span>
+                  </motion.div>
+                )
+              })}
+            </motion.div>
+
+            {/* Quick suggestions */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.8 }}
+              className="flex flex-wrap gap-2 justify-center"
+            >
+              {quickSuggestions.map((suggestion, index) => (
+                <motion.button
+                  key={index}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.9 + index * 0.1, type: "spring" }}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => handleSend(suggestion.text)}
+                  disabled={loading}
+                >
+                  <Badge variant="outline" className="cursor-pointer hover:bg-primary/10 transition-colors text-xs">
+                    <span className="mr-1">{suggestion.emoji}</span>
+                    {suggestion.text}
+                  </Badge>
+                </motion.button>
+              ))}
+            </motion.div>
           </motion.div>
         )}
 
