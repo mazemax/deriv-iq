@@ -4,7 +4,11 @@
       "Bash(pnpm build:*)",
       "Bash(pnpm add:*)",
       "Bash(dir:*)",
-      "Bash(cd:*)"
+      "Bash(cd:*)",
+      "Bash(pnpm run build:*)",
+      "WebFetch(domain:community.spline.design)",
+      "WebFetch(domain:github.com)",
+      "Bash(npx next build:*)"
     ]
   }
 }
