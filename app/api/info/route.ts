@@ -284,25 +284,29 @@ Remember: The image should tell the data story visually - include charts, graphs
     
     // More specific error message based on error type
     let errorMessage = 'Failed to generate infographic. Please try again.'
-    let errorDetails = {}
+    let errorDetails: any = {}
     
     if (error instanceof Error) {
-      // Check for specific error patterns
-      if (error.message.includes('ALPHA_VANTAGE')) {
-        errorMessage = 'Market data service unavailable. Please check configuration.'
-        errorDetails = { service: 'alpha-vantage' }
-      } else if (error.message.includes('REPLICATE') || error.message.includes('FLUX')) {
-        errorMessage = 'Image generation service unavailable. Please check configuration.'
-        errorDetails = { service: 'replicate' }
-      } else if (error.message.includes('OpenAI') || error.message.includes('gpt')) {
-        errorMessage = 'AI service unavailable. Please check configuration.'
-        errorDetails = { service: 'openai' }
-      } else if (error.message.includes('Supabase')) {
-        errorMessage = 'Database service unavailable. Please check configuration.'
-        errorDetails = { service: 'supabase' }
-      }
+      errorDetails.message = error.message
+      errorDetails.stack = error.stack
       
-      errorDetails = { ...errorDetails, message: error.message }
+      // Check for specific error patterns
+      if (error.message.includes('Alpha Vantage MCP')) {
+        errorMessage = `Market data service error: ${error.message}`
+        errorDetails.service = 'alpha-vantage'
+      } else if (error.message.includes('REPLICATE') || error.message.includes('FLUX')) {
+        errorMessage = `Image generation error: ${error.message}`
+        errorDetails.service = 'replicate'
+      } else if (error.message.includes('OpenAI') || error.message.includes('gpt')) {
+        errorMessage = `AI service error: ${error.message}`
+        errorDetails.service = 'openai'
+      } else if (error.message.includes('Supabase')) {
+        errorMessage = `Database error: ${error.message}`
+        errorDetails.service = 'supabase'
+      } else {
+        // Generic error - show the actual message
+        errorMessage = error.message || 'An unexpected error occurred'
+      }
     }
     
     console.error('[API /info] Returning error response:', { errorMessage, errorDetails })
