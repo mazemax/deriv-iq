@@ -106,7 +106,14 @@ export async function POST(req: NextRequest) {
 
     console.log('[API /info] POST request:', { query, type })
 
+    // #region agent log
+    fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:100',message:'POST handler entry',data:{query,type,envCheck:{hasAlphaVantage:!!process.env.ALPHA_VANTAGE_MCP_URL,hasReplicate:!!process.env.REPLICATE_API_TOKEN,hasOpenAI:!!process.env.OPENAI_API_KEY}},timestamp:Date.now(),hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
+
     // ─── Step 1: Input Guardrail ───
+    // #region agent log
+    fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:110',message:'Before guardrail validation',data:{},timestamp:Date.now(),hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
     const inputValidation = await guardrail.validateInput(query)
     if (inputValidation.blocked) {
       console.log('[API /info] Input blocked by guardrail')
@@ -119,15 +126,27 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       )
     }
+    // #region agent log
+    fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:122',message:'Guardrail passed',data:{blocked:inputValidation.blocked},timestamp:Date.now(),hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
 
     // ─── Step 2: Connect to Alpha Vantage MCP Server ───
     console.log('[API /info] Connecting to Alpha Vantage MCP (HTTP)...')
+    // #region agent log
+    fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:130',message:'Before MCP connection',data:{},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
+    // #endregion
     const { tools: avTools, close: closeMCP } =
       await getAlphaVantageMCPTools()
+    // #region agent log
+    fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:135',message:'MCP connected successfully',data:{toolCount:Object.keys(avTools).length},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
+    // #endregion
 
     try {
       // ─── Step 3: Fetch & Interpret Data via LLM + MCP Tools ───
       console.log('[API /info] Fetching market data via MCP...')
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:140',message:'Before generateText for data analysis',data:{},timestamp:Date.now(),hypothesisId:'C'})}).catch(()=>{});
+      // #endregion
       const { text: dataAnalysis } = await generateText({
         model: openai('gpt-4o'),
         system: DATA_INTERPRETER_PROMPT,
@@ -139,6 +158,9 @@ export async function POST(req: NextRequest) {
       })
 
       console.log('[API /info] Data analysis complete')
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:155',message:'Data analysis complete',data:{analysisLength:dataAnalysis.length},timestamp:Date.now(),hypothesisId:'C'})}).catch(()=>{});
+      // #endregion
 
       // ─── Step 4: Guardrail Post-check on Data Analysis ───
       const outputValidation = await guardrail.validateOutput(dataAnalysis)
@@ -150,6 +172,9 @@ export async function POST(req: NextRequest) {
 
       // ─── Step 5: Generate Image Prompt ───
       console.log('[API /info] Generating image prompt...')
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:165',message:'Before image prompt generation',data:{},timestamp:Date.now(),hypothesisId:'C'})}).catch(()=>{});
+      // #endregion
       const { text: imagePrompt } = await generateText({
         model: openai('gpt-4o'),
         system: IMAGE_PROMPT_GENERATOR,
@@ -166,21 +191,33 @@ Remember: The image should tell the data story visually - include charts, graphs
       })
 
       console.log('[API /info] Image prompt generated:', imagePrompt.substring(0, 200) + '...')
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:181',message:'Image prompt generated',data:{promptLength:imagePrompt.length},timestamp:Date.now(),hypothesisId:'C'})}).catch(()=>{});
+      // #endregion
 
       // ─── Step 6: Generate Infographic via Replicate FLUX ───
       console.log('[API /info] Generating infographic via FLUX...')
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:185',message:'Before FLUX generation',data:{},timestamp:Date.now(),hypothesisId:'D'})}).catch(()=>{});
+      // #endregion
       const { imageUrl } = await generateInfographic({
         prompt: imagePrompt,
         type,
       })
 
       console.log('[API /info] Infographic generated:', imageUrl)
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:194',message:'FLUX generation complete',data:{imageUrl:imageUrl.substring(0,100)},timestamp:Date.now(),hypothesisId:'D'})}).catch(()=>{});
+      // #endregion
 
       // ─── Step 7: Store in Supabase ───
       const supabase = await createClient()
 
       // Try to upload image to Supabase Storage
       console.log('[API /info] Attempting to upload to Supabase Storage...')
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:200',message:'Before Supabase storage operations',data:{},timestamp:Date.now(),hypothesisId:'E'})}).catch(()=>{});
+      // #endregion
       let finalImageUrl = imageUrl // Default to Replicate URL
       
       try {
@@ -230,6 +267,9 @@ Remember: The image should tell the data story visually - include charts, graphs
 
       // Save metadata to infographics table
       console.log('[API /info] Saving metadata to database...')
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:245',message:'Before database insert',data:{finalImageUrl:finalImageUrl.substring(0,100)},timestamp:Date.now(),hypothesisId:'E'})}).catch(()=>{});
+      // #endregion
       const { error: dbError } = await supabase.from('infographics').insert({
         type,
         prompt: imagePrompt,
@@ -239,12 +279,22 @@ Remember: The image should tell the data story visually - include charts, graphs
 
       if (dbError) {
         console.error('[API /info] Database insert error:', dbError)
+        // #region agent log
+        fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:256',message:'Database insert error',data:{error:dbError.message,code:dbError.code},timestamp:Date.now(),hypothesisId:'E'})}).catch(()=>{});
+        // #endregion
+      } else {
+        // #region agent log
+        fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:261',message:'Database insert successful',data:{},timestamp:Date.now(),hypothesisId:'E'})}).catch(()=>{});
+        // #endregion
       }
 
       // ─── Step 8: Cleanup & Respond ───
       await closeMCP()
 
       console.log('[API /info] Request complete')
+      // #region agent log
+      fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:269',message:'Request completed successfully',data:{},timestamp:Date.now(),hypothesisId:'ALL'})}).catch(()=>{});
+      // #endregion
 
       return NextResponse.json({
         imageUrl: finalImageUrl,
@@ -262,6 +312,9 @@ Remember: The image should tell the data story visually - include charts, graphs
     }
   } catch (error) {
     console.error('[API /info] Error:', error)
+    // #region agent log
+    fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'route.ts:278',message:'Top-level error caught',data:{errorMessage:error instanceof Error?error.message:String(error),errorStack:error instanceof Error?error.stack:undefined},timestamp:Date.now(),hypothesisId:'ALL'})}).catch(()=>{});
+    // #endregion
     return NextResponse.json(
       { error: 'Failed to generate infographic. Please try again.' },
       { status: 500 }
