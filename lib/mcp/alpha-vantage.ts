@@ -39,8 +39,14 @@ export async function getAlphaVantageMCPTools() {
 
     return { tools, close: () => client.close() }
   } catch (error) {
-    console.error('[MCP] ❌ Failed to connect to Alpha Vantage MCP:', error)
-    throw error
+    console.error('[MCP] ❌ Failed to connect to Alpha Vantage MCP')
+    console.error('[MCP] Error type:', error instanceof Error ? error.constructor.name : typeof error)
+    console.error('[MCP] Error message:', error instanceof Error ? error.message : String(error))
+    console.error('[MCP] Error details:', error)
+    
+    // Provide a more specific error message
+    const errorMessage = error instanceof Error ? error.message : String(error)
+    throw new Error(`Alpha Vantage MCP connection failed: ${errorMessage}`)
   }
 }
 
