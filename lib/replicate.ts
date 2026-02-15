@@ -1,10 +1,5 @@
 import Replicate from 'replicate'
 
-// Initialize Replicate client with API token
-const replicate = new Replicate({
-  auth: process.env.REPLICATE_API_TOKEN!,
-})
-
 export type InfographicType =
   | 'market-move'
   | 'risk-analysis'
@@ -15,6 +10,21 @@ export type InfographicType =
 interface GenerateInfographicOptions {
   prompt: string
   type: InfographicType
+}
+
+// Lazy initialization - only create client when needed
+let replicateClient: Replicate | null = null
+
+function getReplicateClient(): Replicate {
+  if (!replicateClient) {
+    if (!process.env.REPLICATE_API_TOKEN) {
+      throw new Error('REPLICATE_API_TOKEN environment variable is not set')
+    }
+    replicateClient = new Replicate({
+      auth: process.env.REPLICATE_API_TOKEN,
+    })
+  }
+  return replicateClient
 }
 
 /**
@@ -43,6 +53,7 @@ export async function generateInfographic({
 
   try {
     console.log('[Replicate] Calling replicate.run...')
+    const replicate = getReplicateClient()
     // Use FLUX 2 klein 4B - more stable and faster than flux-2-dev
     // This model is specifically designed for production use
     const output = await replicate.run('black-forest-labs/flux-2-klein-4b', {
