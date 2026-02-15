@@ -13,42 +13,35 @@ import { createMCPClient } from '@ai-sdk/mcp'
 export async function getAlphaVantageMCPTools() {
   const mcpUrl = process.env.ALPHA_VANTAGE_MCP_URL!
   
-  // #region agent log
-  fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'alpha-vantage.ts:14',message:'getAlphaVantageMCPTools entry',data:{hasMcpUrl:!!mcpUrl,mcpUrlPrefix:mcpUrl?mcpUrl.substring(0,40):'null'},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
-  // #endregion
+  console.log('[MCP] Entry: getAlphaVantageMCPTools', { 
+    hasMcpUrl: !!mcpUrl,
+    mcpUrlPrefix: mcpUrl ? mcpUrl.substring(0, 40) : 'null'
+  })
   
   if (!mcpUrl) {
-    // #region agent log
-    fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'alpha-vantage.ts:20',message:'MCP URL missing',data:{},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
-    // #endregion
+    console.error('[MCP] ❌ ALPHA_VANTAGE_MCP_URL environment variable is not set')
     throw new Error('ALPHA_VANTAGE_MCP_URL environment variable is not set')
   }
 
   console.log('[MCP] Connecting to AlphaVantage MCP server:', mcpUrl.split('?')[0])
 
-  // #region agent log
-  fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'alpha-vantage.ts:28',message:'Before createMCPClient',data:{},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
-  // #endregion
-  const client = await createMCPClient({
-    transport: {
-      type: 'http',
-      url: mcpUrl,
-    },
-  })
-  // #region agent log
-  fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'alpha-vantage.ts:38',message:'MCP client created',data:{},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
-  // #endregion
+  try {
+    const client = await createMCPClient({
+      transport: {
+        type: 'http',
+        url: mcpUrl,
+      },
+    })
+    console.log('[MCP] Client created successfully')
 
-  // #region agent log
-  fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'alpha-vantage.ts:43',message:'Before client.tools()',data:{},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
-  // #endregion
-  const tools = await client.tools()
-  console.log('[MCP] Connected. Available tools:', Object.keys(tools))
-  // #region agent log
-  fetch('http://127.0.0.1:7245/ingest/d5afafc8-f4d5-4dba-876b-6051ac2d5be9',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'alpha-vantage.ts:49',message:'Tools retrieved',data:{toolNames:Object.keys(tools)},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
-  // #endregion
+    const tools = await client.tools()
+    console.log('[MCP] Connected. Available tools:', Object.keys(tools))
 
-  return { tools, close: () => client.close() }
+    return { tools, close: () => client.close() }
+  } catch (error) {
+    console.error('[MCP] ❌ Failed to connect to Alpha Vantage MCP:', error)
+    throw error
+  }
 }
 
 /**
